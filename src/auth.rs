@@ -3,7 +3,9 @@
 //! - CSRF: 쿠키는 SameSite=Lax이고, 상태를 바꾸는 API 요청은 사용자 정의 헤더(x-log-study)를
 //!   반드시 달아야 한다. 다른 사이트의 폼이나 단순 요청은 이 헤더를 붙일 수 없다.
 
-use std::time::{Duration, Instant};
+use std::time::Duration;
+#[cfg(test)]
+use std::time::Instant;
 
 use axum::{
     extract::{FromRequestParts, Request},
@@ -145,20 +147,12 @@ pub async fn csrf_guard(req: Request, next: Next) -> Result<Response, AppError> 
 
 /// ID별 로그인 실패를 센다. 10분 안에 8번 틀리면 잠근다.
 pub fn check_login_allowed(state: &AppState, login_id: &str) -> Result<(), AppError> {
-    let mut map = state
-        .login_failures
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
-    map.retain(|_, (_, first)| first.elapsed() < FAILURE_WINDOW);
-    // 해시 검증 전에 시도를 예약해 동시 요청도 제한한다.
-    let (count, _) = map
-        .entry(login_id.to_string())
-        .or_insert((0, Instant::now()));
-    if *count >= MAX_FAILURES {
-        return Err(AppError::TooManyRequests);
-    }
-    *count += 1;
-    Ok(())
+    crate::rate_limit::reserve(
+        &state.login_failures,
+        login_id.to_string(),
+        MAX_FAILURES,
+        FAILURE_WINDOW,
+    )
 }
 
 pub fn clear_login_failures(state: &AppState, login_id: &str) {
@@ -196,6 +190,7 @@ mod tests {
                 .connect_lazy("postgres:///unused")
                 .unwrap(),
             secure_cookies: false,
+            unfurl_rates: Default::default(),
             login_failures: Default::default(),
         };
         std::thread::scope(|scope| {

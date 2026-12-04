@@ -5,13 +5,14 @@ import { md } from '../md.js';
 import { go, requireLogin } from '../nav.js';
 import { viewer } from '../session.js';
 import { CATEGORY, byline, categoryName, difficulty, html, raw, standing } from '../ui.js';
-import { lineage, pageHead, tally } from './common.js';
+import { commentsSection, mountComments } from './comments.js';
+import { commentCount, lineage, pageHead, tally } from './common.js';
 
 const tile = (c) => html`<li><a class="tile" href="/challenges/${c.id}">
   <span class="tile-top"><span class="tile-cat">${categoryName(c.category)}</span>${difficulty(c.difficulty)}</span>
   <span class="tile-title">${c.title}</span>
   <span class="tile-summary">${c.summary}</span>
-  <span class="tile-foot">${tally(c)}<span class="tile-people">${c.participant_count}명 도전 중</span></span>
+  <span class="tile-foot"><span class="tile-counts">${tally(c)}${commentCount(c.comment_count)}</span><span class="tile-people">${c.participant_count}명 도전 중</span></span>
 </a></li>`;
 
 const list = {
@@ -85,6 +86,7 @@ const detail = {
         <div class="challenge-actions">${actions(c)}${formStatus()}</div>
         <div class="prose">${raw(md(c.body))}</div>
       </article>
+      ${commentsSection('challenges', c.id, c.comment_count)}
     </div>
     <aside class="side">
       <section aria-labelledby="people-h">
@@ -118,6 +120,7 @@ const detail = {
       await send('DELETE', `/challenges/${c.id}`);
       go('/challenges', { replace: true });
     });
+    return mountComments(root);
   },
 };
 

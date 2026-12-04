@@ -320,6 +320,7 @@ mod tests {
         let state = AppState {
             db: db.clone(),
             secure_cookies: false,
+            unfurl_rates: Default::default(),
             login_failures: Default::default(),
         };
         let user = User {

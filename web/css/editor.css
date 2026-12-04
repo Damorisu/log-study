@@ -1,0 +1,33 @@
+/* app.css의 공통 폼 규칙 위에 편집기만 덮어쓴다. */
+.md-editor { position: relative; min-width: 0; }
+.md-editor .md-head { align-items: center; flex-wrap: wrap; }
+.md-editor .md-toolbar { display: flex; flex-wrap: wrap; gap: 2px; padding: 6px; background: var(--paper); border: 1px solid var(--ink); border-bottom: 0; position: sticky; top: 0; z-index: 5; clip-path: polygon(6px 0,100% 0,100% 100%,0 100%,0 6px); }
+.md-editor .md-toolbar[hidden], .md-editor [hidden] { display: none; }
+.md-toolbar button { display: grid; place-items: center; min-width: 34px; height: 34px; padding: 4px 8px; border: 0; background: var(--paper); color: var(--ink); font: inherit; font-size:15px; font-weight:600; line-height:1; cursor: pointer; }
+.md-toolbar button:nth-child(5), .md-toolbar button:nth-child(10) { border-right: 1px solid var(--rule); margin-right: 4px; }
+.md-toolbar button:hover, .md-toolbar button:focus-visible { background: var(--cobalt); color: var(--paper); outline: 2px solid var(--ink); outline-offset: -2px; }
+.md-editor .md-body { min-width: 0; }
+.md-editor textarea { display: block; width: 100%; min-height: 320px; margin: 0; padding: 12px 16px; border: 1px solid var(--ink); border-radius: 0; font: inherit; font-size:15px; line-height:1.7; tab-size: 2; resize: vertical; }
+.md-editor textarea:focus { outline: 2px solid var(--cobalt); outline-offset: -2px; }
+.md-editor .md-preview { overflow-wrap: anywhere; min-width: 0; }
+.md-editor .md-preview pre, .md-editor .md-preview code { font-family: var(--mono); }
+.md-editor .md-tabs button:focus-visible { outline: 2px solid var(--cobalt); outline-offset: 2px; }
+.md-editor .md-tabs [data-tab='split'] { display: none; }
+.md-editor.md-dragging .md-body { outline: 3px dashed var(--cobalt); outline-offset: 4px; }
+.md-command-menu { position: absolute; width: min(340px,100%); max-height: 310px; overflow-y: auto; z-index: 20; padding: 6px; background: var(--ink); color: var(--paper); clip-path: polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px); }
+.md-command-menu [role='option'] { padding: 9px 12px; cursor: pointer; }
+.md-command-menu [role='option'][aria-selected='true'], .md-command-menu [role='option']:hover { background: var(--cobalt); }
+.md-command-menu strong, .md-command-menu small { display: block; font-family: inherit; }
+.md-command-menu strong { font-size: 14px; }
+.md-command-menu small { font-size: 12px; opacity: .8; margin-top: 3px; }
+.md-editor.md-compact textarea { min-height: 0; max-height: none; resize: none; overflow-y: auto; }
+.md-editor.md-compact .md-preview { min-height: 126px; }
+.md-editor.md-compact .md-toolbar button { min-width: 32px; height: 30px; }
+@media (min-width: 1100px) {
+  .md-editor .md-tabs [data-tab='split'] { display: block; }
+  .md-editor.md-split .md-body { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 14px; }
+  .md-editor.md-split .md-preview { max-height: 80vh; overflow: auto; }
+}
+.md-editor textarea.md-code-input { font-family: var(--mono); }
+
+.md-command-hint { margin-left:auto; align-self:center; padding:0 6px; font-size:12px; color:var(--graphite); }

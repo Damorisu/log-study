@@ -1,6 +1,7 @@
 mod api;
 mod auth;
 mod error;
+mod rate_limit;
 mod standing;
 
 use std::{
@@ -12,11 +13,15 @@ use std::{
     time::Instant,
 };
 
-use axum::Router;
+use axum::{
+    Router,
+    http::{HeaderValue, header},
+};
 use sqlx::{PgPool, postgres::PgPoolOptions};
 use tower_http::{
     compression::CompressionLayer,
     services::{ServeDir, ServeFile},
+    set_header::SetResponseHeaderLayer,
 };
 
 #[derive(Clone)]
@@ -24,6 +29,8 @@ pub struct AppState {
     pub db: PgPool,
     /// HTTPS 뒤에서 돌 때 쿠키에 Secure를 붙인다 (COOKIE_SECURE=1).
     pub secure_cookies: bool,
+    /// 회원별 링크 미리보기 요청 횟수.
+    pub unfurl_rates: Arc<Mutex<HashMap<i64, (u32, Instant)>>>,
     /// 로그인 실패 횟수: ID별 (횟수, 첫 실패 시각)
     pub login_failures: Arc<Mutex<HashMap<String, (u32, Instant)>>>,
 }
@@ -62,11 +69,27 @@ async fn main() {
         db,
         secure_cookies: env::var("COOKIE_SECURE").as_deref() == Ok("1"),
         login_failures: Arc::default(),
+        unfurl_rates: Arc::default(),
     };
 
     // /api 밖의 경로는 정적 파일, 없으면 index.html(SPA 라우팅)로 보낸다.
     let spa = ServeDir::new(&web_dir).fallback(ServeFile::new(web_dir.join("index.html")));
+    let uploads = ServeDir::new(env::var("UPLOAD_DIR").unwrap_or_else(|_| "data/uploads".into()));
+    let uploads = axum::routing::get_service(uploads)
+        .layer::<_, std::convert::Infallible>(SetResponseHeaderLayer::overriding(
+            header::X_CONTENT_TYPE_OPTIONS,
+            HeaderValue::from_static("nosniff"),
+        ))
+        .layer::<_, std::convert::Infallible>(SetResponseHeaderLayer::overriding(
+            header::CONTENT_SECURITY_POLICY,
+            HeaderValue::from_static("default-src 'none'; img-src 'self'; sandbox"),
+        ))
+        .layer::<_, std::convert::Infallible>(SetResponseHeaderLayer::overriding(
+            header::CACHE_CONTROL,
+            HeaderValue::from_static("public, max-age=31536000, immutable"),
+        ));
     let app = Router::new()
+        .nest_service("/uploads", uploads)
         .nest("/api", api::router())
         .fallback_service(spa)
         .layer(CompressionLayer::new())

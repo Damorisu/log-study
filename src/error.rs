@@ -13,6 +13,9 @@ pub enum AppError {
     Conflict(String),
     TooManyRequests,
     Db(sqlx::Error),
+    Io(std::io::Error),
+    PayloadTooLarge,
+    UnsupportedMediaType,
 }
 
 impl From<sqlx::Error> for AppError {
@@ -31,8 +34,23 @@ impl IntoResponse for AppError {
             AppError::Conflict(m) => (StatusCode::CONFLICT, m),
             AppError::TooManyRequests => (
                 StatusCode::TOO_MANY_REQUESTS,
-                "로그인 시도가 너무 많습니다. 10분 뒤에 다시 시도하세요.".into(),
+                "요청이 너무 많습니다. 잠시 뒤에 다시 시도하세요.".into(),
             ),
+            AppError::PayloadTooLarge => (
+                StatusCode::PAYLOAD_TOO_LARGE,
+                "이미지는 10 MiB까지 올릴 수 있습니다.".into(),
+            ),
+            AppError::UnsupportedMediaType => (
+                StatusCode::UNSUPPORTED_MEDIA_TYPE,
+                "PNG, JPEG, GIF, WebP 이미지만 올릴 수 있습니다.".into(),
+            ),
+            AppError::Io(e) => {
+                eprintln!("파일 오류: {e}");
+                (
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    "서버 오류가 났습니다.".into(),
+                )
+            }
             AppError::Db(e) => {
                 eprintln!("DB 오류: {e}");
                 (

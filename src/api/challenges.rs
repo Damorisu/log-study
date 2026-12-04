@@ -33,6 +33,7 @@ struct Filter {
 
 #[derive(Serialize, FromRow)]
 struct Item {
+    comment_count: i64,
     id: i64,
     title: String,
     summary: String,
@@ -50,7 +51,7 @@ struct Item {
 
 async fn list(State(s): State<AppState>, Query(f): Query<Filter>) -> ApiResult<Vec<Item>> {
     let rows = sqlx::query_as(concat!(
-        "SELECT c.id, c.title, c.summary, c.category, c.difficulty, c.tags,
+        "SELECT (SELECT count(*) FROM comments cm WHERE cm.challenge_id = c.id AND cm.deleted_at IS NULL) AS comment_count, c.id, c.title, c.summary, c.category, c.difficulty, c.tags,
                 m.login_id AS author_login, m.display_name AS author,
                 (SELECT count(*) FROM participations p WHERE p.challenge_id = c.id) AS participant_count,
                 count(l.id) FILTER (WHERE l.status = 'solved') AS solved_count,
@@ -78,6 +79,7 @@ async fn list(State(s): State<AppState>, Query(f): Query<Filter>) -> ApiResult<V
 
 #[derive(Serialize, FromRow)]
 struct Row {
+    comment_count: i64,
     id: i64,
     title: String,
     summary: String,
@@ -118,7 +120,7 @@ struct Detail {
 
 async fn find(s: &AppState, id: i64) -> Result<Row, AppError> {
     sqlx::query_as(concat!(
-        "SELECT c.id, c.title, c.summary, c.body, c.category, c.difficulty, c.tags,
+        "SELECT (SELECT count(*) FROM comments cm WHERE cm.challenge_id = c.id AND cm.deleted_at IS NULL) AS comment_count, c.id, c.title, c.summary, c.body, c.category, c.difficulty, c.tags,
                 c.author_id, m.login_id AS author_login, m.display_name AS author, m.graduation_year, ",
         iso!("c.created_at"),
         " AS created_at

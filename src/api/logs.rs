@@ -41,6 +41,7 @@ async fn list(State(s): State<AppState>, Query(f): Query<Filter>) -> ApiResult<V
 
 #[derive(Serialize, FromRow)]
 struct Row {
+    comment_count: i64,
     id: i64,
     challenge_id: i64,
     challenge_title: String,
@@ -69,7 +70,7 @@ struct Detail {
 
 async fn find(s: &AppState, id: i64) -> Result<Row, AppError> {
     sqlx::query_as(concat!(
-        "SELECT l.id, l.challenge_id, c.title AS challenge_title, l.title, l.status, l.body,
+        "SELECT (SELECT count(*) FROM comments cm WHERE cm.log_id = l.id AND cm.deleted_at IS NULL) AS comment_count, l.id, l.challenge_id, c.title AS challenge_title, l.title, l.status, l.body,
                 l.author_id, m.login_id AS author_login, m.display_name AS author, m.graduation_year, ",
         iso!("l.created_at"),
         " AS created_at, ",

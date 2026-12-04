@@ -4,6 +4,7 @@ import { bindConfirm, bindForm, choices, field, formStatus, mdEditor } from '../
 import { md } from '../md.js';
 import { Redirect, go, requireLogin } from '../nav.js';
 import { STATUS, byline, glyph, html, raw, statusTag, time } from '../ui.js';
+import { commentsSection, mountComments } from './comments.js';
 import { lineage, logRow, pageHead } from './common.js';
 
 const list = {
@@ -46,6 +47,7 @@ const detail = {
           </div>
           <div class="prose">${raw(md(l.body))}</div>
         </article>
+        ${commentsSection('logs', l.id, l.comment_count)}
       </div>
       <aside class="side" aria-labelledby="lineage-h">
         <h2 id="lineage-h">같은 챌린지의 기록</h2>
@@ -58,6 +60,7 @@ const detail = {
       await send('DELETE', `/logs/${l.id}`);
       go(`/challenges/${l.challenge_id}`, { replace: true });
     });
+    return mountComments(root);
   },
 };
 

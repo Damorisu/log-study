@@ -6,10 +6,16 @@ export const pageHead = (title, actions = '') => html`<header class="page-head">
   <h1>${title}</h1>${actions ? html`<div class="page-actions">${actions}</div>` : ''}
 </header>`;
 
+const COMMENT_ICON = raw('<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M1 2H15V12H6.5L3 15.5V12H1ZM3 4V10H13V4Z"/></svg>');
+
+export const commentCount = (n) => (n > 0
+  ? html`<span class="comment-count" aria-label="댓글 ${n}개">${COMMENT_ICON}<span>${n}</span></span>`
+  : '');
+
 export const logRow = (l) => html`<li><a class="log-row" href="/logs/${l.id}">
   ${statusTag(l.status)}
   <span class="log-row-main">
-    <span class="log-row-title">${l.title}</span>
+    <span class="log-row-head"><span class="log-row-title">${l.title}</span>${commentCount(l.comment_count)}</span>
     <span class="log-row-challenge">${l.challenge_title}</span>
   </span>
   ${byline(l.author_login, l.author, l.standing, { link: false })}
@@ -18,7 +24,7 @@ export const logRow = (l) => html`<li><a class="log-row" href="/logs/${l.id}">
 
 export const noticeItem = (n) => html`<li><a class="notice-row" href="/notices/${n.id}">
   ${n.pinned ? html`<span class="pin">${glyph('doing')}<span>고정</span></span>` : ''}
-  <span class="notice-title">${n.title}</span>
+  <span class="notice-head"><span class="notice-title">${n.title}</span>${commentCount(n.comment_count)}</span>
   <span class="notice-excerpt">${plain(n.excerpt, 90)}</span>
   ${time(n.created_at)}
 </a></li>`;

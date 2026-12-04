@@ -23,6 +23,7 @@ pub fn router() -> Router<AppState> {
 
 #[derive(Serialize, FromRow)]
 struct Item {
+    comment_count: i64,
     id: i64,
     title: String,
     pinned: bool,
@@ -33,7 +34,7 @@ struct Item {
 
 async fn list(State(s): State<AppState>) -> ApiResult<Vec<Item>> {
     let rows = sqlx::query_as(concat!(
-        "SELECT n.id, n.title, n.pinned, left(n.body, 200) AS excerpt, m.display_name AS author, ",
+        "SELECT (SELECT count(*) FROM comments cm WHERE cm.notice_id = n.id AND cm.deleted_at IS NULL) AS comment_count, n.id, n.title, n.pinned, left(n.body, 200) AS excerpt, m.display_name AS author, ",
         iso!("n.created_at"),
         " AS created_at
          FROM notices n JOIN members m ON m.id = n.author_id
@@ -46,6 +47,7 @@ async fn list(State(s): State<AppState>) -> ApiResult<Vec<Item>> {
 
 #[derive(Serialize, FromRow)]
 struct Notice {
+    comment_count: i64,
     id: i64,
     title: String,
     pinned: bool,
@@ -68,7 +70,7 @@ async fn detail(
     Path(id): Path<i64>,
 ) -> ApiResult<Detail> {
     let notice = sqlx::query_as(concat!(
-        "SELECT n.id, n.title, n.pinned, n.body, m.login_id AS author_login, m.display_name AS author, ",
+        "SELECT (SELECT count(*) FROM comments cm WHERE cm.notice_id = n.id AND cm.deleted_at IS NULL) AS comment_count, n.id, n.title, n.pinned, n.body, m.login_id AS author_login, m.display_name AS author, ",
         iso!("n.created_at"),
         " AS created_at
          FROM notices n JOIN members m ON m.id = n.author_id WHERE n.id = $1"

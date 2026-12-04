@@ -5,6 +5,7 @@ import { md } from '../md.js';
 import { go, requireLogin } from '../nav.js';
 import { viewer } from '../session.js';
 import { glyph, html, raw, time } from '../ui.js';
+import { commentsSection, mountComments } from './comments.js';
 import { noticeItem, pageHead } from './common.js';
 
 const isAdmin = () => viewer()?.role === 'admin';
@@ -35,12 +36,14 @@ const detail = {
       </div>
       <div class="prose">${raw(md(n.body))}</div>
     </article>
+    ${commentsSection('notices', n.id, n.comment_count)}
   </div>`,
   mount(root, n) {
     bindConfirm(root.querySelector('[data-delete]'), '이 공지를 지울까요?', async () => {
       await send('DELETE', `/notices/${n.id}`);
       go('/notices', { replace: true });
     });
+    return mountComments(root);
   },
 };
 

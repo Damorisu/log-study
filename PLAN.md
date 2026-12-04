@@ -68,6 +68,9 @@
 | `POST·DELETE /api/challenges/{id}/participants` | 도전 신청·그만두기 |
 | `GET·POST /api/logs`, `GET·PUT·DELETE /api/logs/{id}` | 풀이 로그 |
 | `GET /api/chronicle` | 받은 기수와 다음 기수 하나의 활동량 |
+| `GET·POST /api/{notices|challenges|logs}/{id}/comments`, `PATCH·DELETE /api/comments/{id}` | 댓글·답글 |
+| `POST /api/uploads`, `GET /uploads/{파일}` | 이미지·GIF 업로드 |
+| `GET /api/unfurl?url=` | 링크 카드 미리보기(GitHub API·페이지 메타, SSRF 차단, 캐시) |
 
 ## 7. 개발 단계
 
@@ -75,8 +78,8 @@
 |---|---|---|
 | 1차 | 읽기 API, 모든 화면, 로고 애니메이션, WebGL 배경, 화면 전환 | 완료 |
 | 2차 | 가입·로그인, 학년→기수, admin 공지, 챌린지 내기·도전 신청, 풀이 로그 쓰기, 프로필, 연대기 그래프, 바닥글 | 완료 |
-| 3차 | 댓글, 챌린지 시리즈(순서 묶음), 회원별 진행표, 이미지 첨부 | 다음 |
-| 4차 | 검색 고도화, 전체 Markdown 내보내기(백업), 통합 테스트 | |
+| 3차 | 댓글·답글, 이미지·GIF 업로드, Markdown 확장(코드·터미널·콜아웃·표·토글), 편집기(`/` 명령·단축키·나란히 보기), 링크 카드(GitHub·북마크) | 완료 |
+| 4차 | 챌린지 시리즈(순서 묶음), 회원별 진행표, 검색 고도화, 전체 Markdown 내보내기(백업), 통합 테스트 | 다음 |
 | 5차 | 배포(위치 결정 후), admin 비밀번호 교체, 운영 문서 | 뒤로 미룸 |
 
 운영진 계정이 없는 DB를 처음 실행하면 `admin` 계정을 만든다. 비밀번호는 `ADMIN_PASSWORD`, 없으면 `admin`이며 기본값이면 시작할 때마다 경고한다. 이미 있는 운영진 비밀번호는 환경 변수로 덮어쓰지 않는다.

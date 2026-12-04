@@ -1,5 +1,6 @@
 // 라우터: History API로 주소를 바꾸고, View Transitions로 화면을 45° 사선으로 넘긴다.
 // 화면은 views/ 아래 기능별 파일이 routes로 내보낸다. 새 기능은 파일 하나와 아래 import 한 줄이면 된다.
+import { hydrate } from './embeds.js';
 import { Redirect, setNavigator } from './nav.js';
 import { loadSession, onSessionChange } from './session.js';
 import { html, prefersReducedMotion, standing, toString } from './ui.js';
@@ -70,6 +71,7 @@ async function route(href, { scroll = true, focus = false } = {}) {
     state.cleanup = null;
     markNav(shown.section ?? view.section);
     main.innerHTML = toString(shown.render(data));
+    hydrate(main);
     const title = shown.title(data);
     document.title = title === '.log' ? '.log' : `${title} | .log`;
     if (scroll) window.scrollTo(0, 0);

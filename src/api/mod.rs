@@ -18,7 +18,7 @@ macro_rules! log_items {
             "SELECT l.id, l.challenge_id, c.title AS challenge_title, l.title, l.status,
                     m.login_id AS author_login, m.display_name AS author, m.graduation_year, ",
             iso!("l.created_at"),
-            " AS created_at
+            " AS created_at, (SELECT count(*) FROM comments cm WHERE cm.log_id = l.id AND cm.deleted_at IS NULL) AS comment_count
              FROM logs l JOIN challenges c ON c.id = l.challenge_id JOIN members m ON m.id = l.author_id ",
             $rest
         )
@@ -28,9 +28,12 @@ macro_rules! log_items {
 mod account;
 mod challenges;
 mod chronicle;
+mod comments;
 mod logs;
 mod members;
 mod notices;
+mod unfurl;
+mod uploads;
 
 use axum::{Router, middleware};
 use serde::Serialize;
@@ -44,6 +47,9 @@ use crate::{
 
 pub fn router() -> Router<AppState> {
     Router::new()
+        .merge(uploads::router())
+        .merge(unfurl::router())
+        .merge(comments::router())
         .merge(account::router())
         .merge(members::router())
         .merge(notices::router())
@@ -55,6 +61,7 @@ pub fn router() -> Router<AppState> {
 
 #[derive(Serialize, FromRow)]
 pub struct LogItem {
+    comment_count: i64,
     id: i64,
     challenge_id: i64,
     challenge_title: String,
@@ -76,11 +83,16 @@ pub struct Id {
 pub fn text(value: &str, field: &str, min: usize, max: usize) -> Result<String, AppError> {
     let v = value.trim();
     let n = v.chars().count();
+    let consonant = field.chars().last().is_some_and(|c| {
+        ('가'..='힣').contains(&c) && !(c as u32 - '가' as u32).is_multiple_of(28)
+    });
+    let object = if consonant { "을" } else { "를" };
+    let topic = if consonant { "은" } else { "는" };
     if n == 0 && min > 0 {
-        return Err(bad(format!("{field}을(를) 입력하세요.")));
+        return Err(bad(format!("{field}{object} 입력하세요.")));
     }
     if n < min || n > max {
-        return Err(bad(format!("{field}은(는) {min}~{max}자로 입력하세요.")));
+        return Err(bad(format!("{field}{topic} {min}~{max}자로 입력하세요.")));
     }
     Ok(v.to_string())
 }
@@ -92,7 +104,7 @@ pub fn url(value: &str, field: &str) -> Result<String, AppError> {
         Ok(v)
     } else {
         Err(bad(format!(
-            "{field}은(는) https://로 시작하는 주소로 입력하세요."
+            "{field}: https://로 시작하는 주소로 입력하세요."
         )))
     }
 }
@@ -104,5 +116,26 @@ pub fn status(value: &str) -> Result<String, AppError> {
         Ok(value.to_string())
     } else {
         Err(bad("상태는 진행 중, 해결, 막힘 중 하나입니다."))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn korean_object_particles() {
+        for (field, expected) in [
+            ("제목", "제목을 입력하세요."),
+            ("댓글", "댓글을 입력하세요."),
+            ("소개", "소개를 입력하세요."),
+        ] {
+            match super::text("", field, 1, 10) {
+                Err(crate::error::AppError::BadRequest(message)) => assert_eq!(message, expected),
+                _ => panic!("expected validation error"),
+            }
+        }
+    }
+    #[test]
+    fn routes_can_be_merged() {
+        let _ = super::router();
     }
 }

@@ -1,0 +1,314 @@
+/* 댓글·답글 및 목록 댓글 수 */
+
+/* ── 목록의 댓글 수 ───────────────────────────── */
+.comment-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--graphite);
+  font-size: 13px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  vertical-align: baseline;
+}
+.comment-count svg {
+  width: 0.95em;
+  height: 0.95em;
+  flex: none;
+  position: relative;
+  top: 0.08em;
+}
+.log-row-head .comment-count,
+.notice-head .comment-count {
+  margin-left: 8px;
+}
+.notice-head {
+  grid-column: 1;
+}
+.tile-foot {
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+.tile-counts {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+}
+.tile .comment-count {
+  font-size: 14px;
+}
+.tile:hover .comment-count,
+.tile:focus-visible .comment-count {
+  color: #bdbdbd;
+}
+
+/* ── 댓글 구역 ────────────────────────────────── */
+.comments {
+  margin-top: clamp(48px, 6vw, 72px);
+  padding-top: 28px;
+  border-top: var(--stem) solid var(--ink);
+}
+.comments-head {
+  margin-bottom: 16px;
+}
+.comments-head h2 {
+  font-size: 22px;
+  font-weight: 700;
+}
+
+/* ── 트리: 답글 묶음 왼쪽에 로고 l 기둥 같은 굵은 세로선 ─ */
+.comment-list,
+.comment-children {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.comment-list > .comment-item + .comment-item {
+  border-top: 1px solid var(--rule);
+}
+.comment-children {
+  position: relative;
+  padding-left: 24px;
+}
+.comment-children::before {
+  content: '';
+  position: absolute;
+  left: 4px;
+  top: 8px;
+  bottom: 10px;
+  width: var(--stem);
+  background: var(--ink);
+}
+.comment-children[data-depth='2']::before {
+  left: 5px;
+  width: 4px;
+  background: var(--ink);
+}
+.comment-children[data-depth='3']::before {
+  left: 5px;
+  width: 4px;
+  background: var(--graphite);
+}
+.comment-children > .comment-item + .comment-item {
+  border-top: 1px solid var(--rule);
+}
+
+/* ── 댓글 하나 ────────────────────────────────── */
+.comment {
+  padding: 16px 12px 14px;
+}
+.comment-children .comment {
+  padding: 12px 10px;
+}
+.comment.is-deleted {
+  padding-block: 12px;
+}
+.comment.is-highlight {
+  background: #e9eaff;
+  box-shadow: inset 4px 0 0 var(--cobalt);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .comment.is-highlight {
+    animation: comment-flash 2.4s ease-out forwards;
+  }
+}
+@keyframes comment-flash {
+  0% { background: #d6daff; box-shadow: inset 4px 0 0 var(--cobalt); }
+  25% { background: #e9eaff; box-shadow: inset 4px 0 0 var(--cobalt); }
+  100% { background: transparent; box-shadow: inset 4px 0 0 transparent; }
+}
+
+.comment-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  font-size: 14px;
+}
+.comment-head .byline {
+  font-weight: 700;
+  color: var(--ink);
+}
+.comment-time {
+  font-size: 13px;
+  color: var(--graphite);
+  text-decoration: none;
+  font-variant-numeric: tabular-nums;
+}
+.comment-time:hover {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.comment-edited {
+  font-size: 12px;
+  color: var(--graphite);
+}
+
+.comment-reply-to {
+  margin: 6px 0 0;
+  font-size: 13px;
+  font-weight: 500;
+}
+.comment-reply-to a {
+  color: var(--cobalt);
+  text-decoration: none;
+}
+.comment-reply-to a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.comment-body.prose {
+  max-width: none;
+  margin-top: 8px;
+  font-size: 15.5px;
+  line-height: 1.7;
+}
+.comment-body.prose > * + * {
+  margin-top: 0.75em;
+}
+.comment-body.prose h2,
+.comment-body.prose h3,
+.comment-body.prose h4,
+.comment-body.prose h5 {
+  margin-top: 1.1em;
+  font-size: 16px;
+}
+.comment-body.prose pre {
+  margin-top: 0.8em;
+}
+.comment-body.prose .code pre {
+  padding: 12px 14px;
+  font-size: 13px;
+}
+.comment-body.prose .link-card {
+  padding: 12px 14px;
+}
+
+.comment-deleted {
+  font-size: 14px;
+  color: var(--graphite);
+}
+
+.comment-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  margin-top: 8px;
+}
+.comment-act {
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--graphite);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  text-decoration: none;
+}
+.comment-act:hover {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.comment-act[aria-expanded='true'] {
+  color: var(--cobalt);
+}
+.comment-act.link-danger {
+  text-decoration: none;
+}
+.comment-act.link-danger:hover {
+  color: #c4002b;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ── 새 댓글·답글·고치기 폼 ────────────────────── */
+.comments-composer {
+  margin-top: 24px;
+}
+.comments-login {
+  padding: 16px 20px;
+  background: var(--mist);
+  font-size: 15px;
+  clip-path: polygon(var(--chamfer) 0, 100% 0, 100% calc(100% - var(--chamfer)), calc(100% - var(--chamfer)) 100%, 0 100%, 0 var(--chamfer));
+}
+.comments-login a {
+  color: var(--cobalt);
+  font-weight: 500;
+  text-underline-offset: 4px;
+}
+.comments-error {
+  padding: 12px 14px;
+  background: #e9eaff;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.comment-form {
+  display: grid;
+  gap: 12px;
+}
+.comment-form .md-editor textarea {
+  min-height: 112px;
+  font-size: 14.5px;
+}
+.comment-form .md-preview {
+  min-height: 112px;
+  padding: 12px 14px;
+  font-size: 15px;
+}
+.comment-reply-form .md-editor textarea,
+.comment-reply-form .md-preview {
+  min-height: 92px;
+}
+.comment-form .md-head label {
+  font-size: 14px;
+}
+.comment-form .form-actions {
+  gap: 8px;
+}
+
+.comment-reply-slot:not(:empty) {
+  position: relative;
+  margin: 2px 0 12px;
+  padding: 10px 0 4px 24px;
+}
+.comment-reply-slot:not(:empty)::before {
+  content: '';
+  position: absolute;
+  left: 4px;
+  top: 10px;
+  bottom: 4px;
+  width: var(--stem);
+  background: var(--cobalt);
+}
+.comment-edit-slot:not(:empty) {
+  margin-top: 10px;
+}
+
+@media (max-width: 600px) {
+  .comment-children {
+    padding-left: 16px;
+  }
+  .comment-children::before {
+    left: 2px;
+    width: 4px;
+  }
+  .comment-children[data-depth='2']::before,
+  .comment-children[data-depth='3']::before {
+    left: 2px;
+    width: 3px;
+  }
+  .comment-reply-slot:not(:empty) {
+    padding-left: 16px;
+  }
+  .comment-reply-slot:not(:empty)::before {
+    left: 2px;
+    width: 4px;
+  }
+}
