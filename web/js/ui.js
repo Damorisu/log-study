@@ -41,6 +41,7 @@ export const CATEGORY = {
   systems: '시스템',
   security: '보안',
   data: '데이터',
+  etc: '기타',
 };
 export const categoryName = (c) => CATEGORY[c] ?? c;
 
@@ -49,15 +50,26 @@ export const difficulty = (n) => html`<span class="diff" role="img" aria-label="
   [1, 2, 3, 4, 5].map((i) => raw(`<i${i <= n ? ' class="on"' : ''}></i>`))
 }</span>`;
 
-export const cohort = (n) => `${n}기`;
-
 const dateFmt = new Intl.DateTimeFormat('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' });
 const shortFmt = new Intl.DateTimeFormat('ko-KR', { month: 'numeric', day: 'numeric' });
 export const date = (iso) => dateFmt.format(new Date(iso));
 export const shortDate = (iso) => shortFmt.format(new Date(iso));
 export const time = (iso, fmt = date) => html`<time datetime="${iso}">${fmt(iso)}</time>`;
 
-export const byline = (name, cohortNo) =>
-  html`<span class="byline"><span class="cohort-mark">${cohort(cohortNo)}</span> ${name}</span>`;
+/** 학년(기수를 받기 전) 또는 기수. 서버가 {kind, value, label}로 준다. */
+export const standing = (s) => html`<span class="standing standing-${s.kind}">${s.label}</span>`;
+
+/** 글쓴이: 학년·기수와 이름. 링크 안에 들어갈 때는 link: false (링크 중첩 금지) */
+export const byline = (login, name, s, { link = true } = {}) => link
+  ? html`<a class="byline" href="/members/${login}">${standing(s)} ${name}</a>`
+  : html`<span class="byline">${standing(s)} ${name}</span>`;
 
 export const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// 기존 데이터도 렌더링 시 URL 프로토콜을 확인한다.
+export function safeProfileURL(value) {
+  try {
+    const url = new URL(value);
+    return ['http:', 'https:'].includes(url.protocol) ? url.href : '';
+  } catch { return ''; }
+}

@@ -1,0 +1,3 @@
+# GitHub 언어 통계: 예시 데이터(seeds)는 코드가 아니므로 빼고, 스키마는 SQL로 센다.
+seeds/** linguist-vendored
+migrations/*.sql linguist-language=SQL
