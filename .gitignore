@@ -1,0 +1,6 @@
+.runs/
+data/
+node_modules/
+.DS_Store
+*.sqlite
+*.db
