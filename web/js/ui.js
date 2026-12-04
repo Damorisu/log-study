@@ -1,0 +1,63 @@
+// 화면 조각과 공통 도우미.
+import { escapeHTML } from './md.js';
+import { GEOM } from './logo.js';
+
+// ── 안전한 템플릿: 끼워 넣는 값은 모두 이스케이프한다. raw()로 감싼 것만 그대로 둔다.
+const RAW = Symbol('raw');
+export const raw = (s) => ({ [RAW]: String(s) });
+const render = (v) => {
+  if (v == null || v === false) return '';
+  if (Array.isArray(v)) return v.map(render).join('');
+  if (typeof v === 'object' && RAW in v) return v[RAW];
+  return escapeHTML(v);
+};
+export function html(strings, ...values) {
+  let out = strings[0];
+  values.forEach((v, i) => { out += render(v) + strings[i + 1]; });
+  return raw(out);
+}
+export const toString = (t) => render(t);
+
+// ── 상태 기호: 로고의 조각을 그대로 쓴다.
+//    진행 중 = 점(▲, 깜박이는 커서) / 해결 = g의 꼬리(체크) / 막힘 = 사선으로 갈린 o
+export const STATUS = {
+  doing: { label: '진행 중', glyph: 'dot' },
+  solved: { label: '해결', glyph: 'tail' },
+  stuck: { label: '막힘', glyph: 'slash' },
+};
+const GLYPHS = {
+  dot: `<svg viewBox="17.6 29.8 8.4 8.4" aria-hidden="true"><path d="${GEOM.dot}"/></svg>`,
+  tail: `<svg viewBox="58.6 32.2 19.9 11.6" aria-hidden="true"><path d="${GEOM.gTail}"/></svg>`,
+  // 작은 크기에서도 사선이 보이도록 틈을 로고(0.6)보다 넓힌다(2.0).
+  slash: `<svg viewBox="37.3 17.3 20.4 20.4" aria-hidden="true"><path d="M40.113 33.473 A9.5 9.5 0 0 1 53.473 20.113 Z"/><path d="M54.887 21.527 A9.5 9.5 0 0 1 41.527 34.887 Z"/></svg>`,
+};
+export const glyph = (status) => raw(`<span class="glyph glyph-${escapeHTML(status)}">${GLYPHS[STATUS[status]?.glyph ?? 'dot']}</span>`);
+export const statusTag = (status) =>
+  html`<span class="status status-${status}">${glyph(status)}<span>${STATUS[status]?.label ?? status}</span></span>`;
+
+export const CATEGORY = {
+  algorithm: '알고리즘',
+  web: '웹',
+  systems: '시스템',
+  security: '보안',
+  data: '데이터',
+};
+export const categoryName = (c) => CATEGORY[c] ?? c;
+
+/** 난이도: 24° 기울인 막대 다섯 칸 */
+export const difficulty = (n) => html`<span class="diff" role="img" aria-label="난이도 ${n} / 5">${
+  [1, 2, 3, 4, 5].map((i) => raw(`<i${i <= n ? ' class="on"' : ''}></i>`))
+}</span>`;
+
+export const cohort = (n) => `${n}기`;
+
+const dateFmt = new Intl.DateTimeFormat('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' });
+const shortFmt = new Intl.DateTimeFormat('ko-KR', { month: 'numeric', day: 'numeric' });
+export const date = (iso) => dateFmt.format(new Date(iso));
+export const shortDate = (iso) => shortFmt.format(new Date(iso));
+export const time = (iso, fmt = date) => html`<time datetime="${iso}">${fmt(iso)}</time>`;
+
+export const byline = (name, cohortNo) =>
+  html`<span class="byline"><span class="cohort-mark">${cohort(cohortNo)}</span> ${name}</span>`;
+
+export const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;

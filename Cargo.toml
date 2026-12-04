@@ -1,0 +1,20 @@
+[package]
+name = "log-study"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# 의존성은 직접 만들기 어려운 것만 둔다.
+# axum/tokio: 비동기 HTTP 서버, sqlx: PostgreSQL 통신·마이그레이션,
+# tower-http: 정적 파일·압축, serde: JSON 직렬화.
+[dependencies]
+axum = "0.8"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "signal"] }
+sqlx = { version = "0.9", default-features = false, features = ["runtime-tokio", "postgres", "macros", "migrate"] }
+tower-http = { version = "0.7", features = ["fs", "compression-br", "compression-gzip"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1

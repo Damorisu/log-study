@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- 로고의 o(사선으로 갈린 원) -->
+  <rect width="32" height="32" rx="6" fill="#000"/>
+  <g fill="#fff" transform="translate(16 16) scale(1.35) translate(-47.5 -27.5)">
+    <path d="M40.574 34.002 A9.5 9.5 0 0 1 54.002 20.574 Z"/>
+    <path d="M54.426 20.998 A9.5 9.5 0 0 1 40.998 34.426 Z"/>
+  </g>
+</svg>
