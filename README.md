@@ -6,8 +6,6 @@
 
 ## 스크린샷
 
-그림 속 챌린지·로그는 "Challenge 1" 같은 자리표시 데이터다.
-
 ![홈 히어로](docs/screenshots/home.png)
 
 *홈 히어로 — 로고 애니메이션과 WebGL2 사선 배경*
