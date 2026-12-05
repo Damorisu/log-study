@@ -88,14 +88,6 @@ test result: ok.
 https://github.com/owner/repo
 ````
 
-## 학년과 기수 규칙
-
-- 가입할 때 ID(영문 소문자·숫자·`_`, 3~20자), 비밀번호(8자 이상, 72바이트 이하), 현재 학년(1~3)만 받는다.
-- 학년 `g`로 `Y`년에 가입하면 기수를 받는 해(`graduation_year`)는 `Y + 4 − g`다.
-- 기수는 `graduation_year`년 1월 1일(서울 시각, UTC+9)에 붙는다.
-- 첫 기수(1기)는 기본 `2027`년이며 `FIRST_COHORT_YEAR`로 바꿀 수 있다. 예를 들어 2026년에 가입한 3학년은 2027년 1월에 1기가 되고, 1학년은 매년 1월마다 학년이 올라 2029년 1월에 3기가 된다.
-- 학년은 DB에 따로 갱신하지 않고 `graduation_year`와 현재 서울 연도로 계산한다. 기수를 받은 뒤에는 학년을 바꿀 수 없다.
-
 ## 아키텍처
 
 ```mermaid
@@ -274,16 +266,30 @@ erDiagram
   members ||--o{ award_members : "수상"
 ```
 
-## 실행
+## 디자인 원칙
 
-준비물: Rust stable, PostgreSQL 15+
+로고가 순수한 흑백이라 바탕도 흑(`#000`)·백(`#fff`)이고, 주 강조색은 코발트(`#2433FF`)이며, 어두운 배경에서는 밝은 변형(`#8D95FF`)을 쓴다. 바닥글은 코발트 띠로 검은 머리글·히어로와 대비를 주고, 로고 대신 `Keep logging▲` 글자로 끝맺는다(로고는 머리글과 히어로에만 둔다).
+
+| 로고 조각 | UI 대응 |
+|---|---|
+| 점 `▲` | 메뉴 현재 위치, "진행 중", 연대기의 "지금", 바닥글 끝 |
+| `l`의 45° 깎인 모서리 | 버튼·타일·칩 모서리, 히어로 아래 모서리 |
+| `o`의 사선(`ø`) | "막힘", 경로 구분자, 화면 전환 방향, 히어로 배경 |
+| `g`의 사각 속공간 | 구분점, 연대기의 기수 마디, 계보 마디 |
+| `g`의 꼬리(체크) | "해결" |
+
+설명용 군더더기 문구는 두지 않는다. 빈 화면과 오류에서만 다음 행동을 안내한다.
+
+## 개발 시작하기
+
+준비물: Rust stable(edition 2024), PostgreSQL 15+, Node.js
 
 ```sh
 createdb log_study
-cargo run
+LOG_STUDY_SEED=1 cargo run
 ```
 
-서버는 `http://127.0.0.1:8080`에서 열린다. 시작할 때 `migrations/` 스키마를 자동 적용한다. 예시 데이터가 필요하면 `LOG_STUDY_SEED=1`을 주고 실행한다.
+서버는 `http://127.0.0.1:8080`에서 열리며 시작할 때 `migrations/` 스키마를 자동 적용한다. 예시 데이터가 필요 없으면 `LOG_STUDY_SEED=1` 없이 `cargo run`으로 실행한다.
 
 | 환경 변수 | 기본값 | 설명 |
 |---|---|---|
@@ -296,6 +302,26 @@ cargo run
 | `FIRST_COHORT_YEAR` | `2027` | 1기 기수를 받는 기준 연도 |
 | `COOKIE_SECURE` | 미설정 | `1`이면 세션 쿠키에 `Secure` 속성 추가 (HTTPS 환경) |
 
+### 테스트와 린트
+
+```sh
+cargo test
+DATABASE_URL=... cargo test -- --include-ignored
+node --test tests/md.test.mjs
+cargo clippy --all-targets
+```
+
+- `cargo test`: DB 없이 실행되는 Rust 테스트.
+- `DATABASE_URL=... cargo test -- --include-ignored`: DB가 필요한 테스트 포함.
+- `node --test tests/md.test.mjs`: 프론트엔드 Markdown 테스트.
+- `cargo clippy --all-targets`: 전체 타깃 린트 검사.
+
+### 개발 규칙
+
+- **직접 구현 우선**: 외부 라이브러리 없이 만들 수 있는 것은 직접 만든다. 백엔드는 `Cargo.toml`의 필수 크레이트와 PostgreSQL `pgcrypto`만 쓰고, 프론트엔드는 빌드 없는 바닐라 ES 모듈로 작성한다.
+- **주석 금지**: 새로 쓰거나 고치는 코드에 주석을 넣지 않는다.
+- **동적 SQL 금지**: 동적 SQL 문자열을 조합하지 않는다. `sqlx` 0.9 리터럴만 쓰고 값은 바인딩한다.
+
 ## 폴더 구조와 기능 추가
 
 ```text
@@ -307,14 +333,23 @@ src/
 migrations/        PostgreSQL 스키마 (0001_init.sql ~ 0004_awards.sql)
 seeds/             개발용 예시 데이터 (seed.sql)
 web/               빌드 없는 바닐라 ES 모듈 SPA (index.html, js/app.js, js/views/)
+tests/             프론트엔드 Markdown 테스트 (md.test.mjs)
 docs/screenshots/  화면 스크린샷
-PLAN.md            개발 계획과 디자인 원칙
 ```
 
-새 기능 추가 방법(`PLAN.md` 4장):
+### 새 기능 추가
 
-- **백엔드**: `src/api/<기능>.rs`를 만들고 `src/api/mod.rs`의 `router()`에 `.merge(...)` 한 줄을 더한다.
+- **백엔드**: `src/api/<기능>.rs`를 만들고 `src/api/mod.rs`에 `mod <기능>;`과 `router()`의 `.merge(<기능>::router())` 한 줄을 더한다.
 - **프론트엔드**: `web/js/views/<기능>.js`에서 `routes`를 내보내고 `web/js/app.js`에 `import` 한 줄과 `ROUTES` 등록을 더한다.
+
+## 다음 할 일
+
+- 챌린지 시리즈(순서 묶음)
+- 회원별 진행표
+- 검색 고도화
+- 전체 Markdown 내보내기(백업)
+- 통합 테스트 확충
+- 배포(위치 결정 후), 운영 문서 (뒤로 미룸)
 
 ## 언어 통계
 

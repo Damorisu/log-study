@@ -72,8 +72,8 @@ export const notFound = {
 export const failure = {
   title: () => '불러오지 못함',
   render: (e) => html`<div class="page narrow">
-    ${pageHead(e.status === 404 ? '찾는 글이 없습니다' : '불러오지 못했습니다')}
-    <p class="empty">${e.message}</p>
+    ${pageHead(e.status === 404 ? (location.pathname.startsWith('/members/') ? '없는 회원입니다' : '없는 글입니다') : '불러오지 못했습니다')}
+    ${e.status === 404 ? '' : html`<p class="empty">${e.message}</p>`}
     <p><a class="btn" href="/">처음으로</a></p>
   </div>`,
 };

@@ -342,9 +342,15 @@ export function mountEditors(root) {
         }
         // 같은 이름의 파일도 각각의 자리표시 범위를 추적한다.
         const name = file.name.replace(/[\[\]\\\r\n]/g, '_');
-        const placeholder = `![업로드 중: ${name}]()`,
-          start = ta.selectionStart;
-        edit(placeholder, start, ta.selectionEnd);
+        const start = ta.selectionStart,
+          stop = ta.selectionEnd,
+          before = ta.value.slice(0, start),
+          after = ta.value.slice(stop),
+          lead = !before || before.endsWith('\n\n') ? '' : before.endsWith('\n') ? '\n' : '\n\n',
+          tail = !after || after.startsWith('\n\n') ? '' : after.startsWith('\n') ? '\n' : '\n\n',
+          wrap = (text) => `${lead}${text}${tail}`,
+          placeholder = wrap(`![업로드 중: ${name}]()`);
+        edit(placeholder, start, stop);
         const item = {
           start,
           end: start + placeholder.length,
@@ -367,7 +373,7 @@ export function mountEditors(root) {
             !/^\/uploads\/[a-zA-Z0-9._-]+$/.test(data.url)
           )
             throw new Error('업로드 주소가 올바르지 않습니다.');
-          replaceUpload(item, `![${name}](${data.url})`);
+          replaceUpload(item, wrap(`![${name}](${data.url})`));
         } catch (error) {
           replaceUpload(item, '');
           status(error.message || '이미지 업로드에 실패했습니다.');

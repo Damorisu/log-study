@@ -1,6 +1,6 @@
 // 폼 조각과 제출 처리. 모든 쓰기 화면이 같이 쓴다.
 import { mountEditors, toolbar } from './editor.js';
-import { html, raw } from './ui.js';
+import { html, raw, toString } from './ui.js';
 
 export const formStatus = () => html`<p class="form-status" role="alert"></p>`;
 
@@ -72,14 +72,44 @@ export function bindForm(form, onSubmit) {
 
 /** 확인을 받고 실행하는 버튼(지우기 등) */
 export function bindConfirm(button, message, action) {
-  button?.addEventListener('click', async () => {
-    if (!window.confirm(message)) return;
-    button.disabled = true;
-    try {
-      await action();
-    } catch (err) {
-      window.alert(err.message);
-      button.disabled = false;
-    }
+  let pending = false;
+  button?.addEventListener('click', () => {
+    if (pending) return;
+    const dialog = document.createElement('dialog');
+    dialog.className = 'confirm-dialog';
+    dialog.innerHTML = toString(html`<p class="confirm-message">${message}</p>
+      <p class="confirm-error" role="alert"></p>
+      <div class="confirm-actions">
+        <button type="button" class="btn btn-ghost btn-small" data-cancel>취소</button>
+        <button type="button" class="btn btn-small" data-ok>지우기</button>
+      </div>`);
+    dialog.setAttribute('aria-label', message);
+    document.body.append(dialog);
+    const ok = dialog.querySelector('[data-ok]');
+    dialog.addEventListener('close', () => {
+      dialog.remove();
+      if (button.isConnected) button.focus();
+    }, { once: true });
+    dialog.addEventListener('click', (e) => {
+      if (e.target !== dialog || ok.disabled) return;
+      const rect = dialog.getBoundingClientRect();
+      if (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom) dialog.close();
+    });
+    dialog.querySelector('[data-cancel]').addEventListener('click', () => dialog.close());
+    ok.addEventListener('click', async () => {
+      ok.disabled = true;
+      pending = true;
+      try {
+        await action();
+        dialog.close();
+      } catch (err) {
+        dialog.querySelector('.confirm-error').textContent = err.message;
+        ok.disabled = false;
+      } finally {
+        pending = false;
+      }
+    });
+    dialog.showModal();
+    dialog.querySelector('[data-cancel]').focus();
   });
 }

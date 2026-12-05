@@ -327,6 +327,7 @@ export function mountComments(root) {
       const savedX = window.scrollX;
       const savedY = window.scrollY;
       renderList();
+      section.querySelector('[data-reload-error]')?.remove();
       if (highlightId != null) {
         revealCreated(highlightId);
       } else if (checkHash) {
@@ -339,7 +340,15 @@ export function mountComments(root) {
       if (!initialLoaded) {
         listEl.innerHTML = toString(html`<p class="comments-error" role="alert">${err.message}</p>`);
       } else {
-        window.alert(err.message);
+        let note = section.querySelector('[data-reload-error]');
+        if (!note) {
+          note = document.createElement('p');
+          note.className = 'comments-error';
+          note.setAttribute('role', 'alert');
+          note.dataset.reloadError = '';
+          listEl.before(note);
+        }
+        note.textContent = err.message;
       }
     } finally {
       if (token === loadToken) initialLoaded = true;

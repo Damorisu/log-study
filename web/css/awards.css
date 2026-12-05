@@ -58,7 +58,7 @@
 .award-row .award-team { box-shadow: inset 0 0 0 1px var(--rule); }
 .award-note { margin-top: 8px; color: var(--graphite); font-size: 15px; white-space: pre-line; }
 @media (max-width: 640px) {
-  .award-row { grid-template-columns: 1fr; }
+  .award-row { grid-template-columns: minmax(0, 1fr); }
   .award-row .award-event { display: block; margin: 4px 0 0; }
   .award-row .doc-tools { margin-left: 0; }
 }
@@ -66,9 +66,10 @@
 .profile-awards { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin: 24px 0 0; padding: 0; }
 .profile-awards li {
   --chamfer: 7px;
-  display: inline-flex; align-items: baseline; gap: 8px; padding: 6px 12px;
+  display: inline-flex; align-items: baseline; gap: 8px; padding: 6px 12px; max-width: 100%;
   background: var(--ink); color: var(--paper); font-size: 14px;
   clip-path: polygon(var(--chamfer) 0, 100% 0, 100% calc(100% - var(--chamfer)), calc(100% - var(--chamfer)) 100%, 0 100%, 0 var(--chamfer));
 }
-.profile-awards time { color: #9a9a9a; font: 500 12px/1 var(--mono); }
+.profile-awards time { flex-shrink: 0; color: #9a9a9a; font: 500 12px/1 var(--mono); }
+.profile-awards strong, .profile-awards span { min-width: 0; }
 .profile-awards strong { color: var(--cobalt-on-dark); }

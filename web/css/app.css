@@ -233,7 +233,7 @@ button { font: inherit; color: inherit; }
 
 /* ── 목록 ─────────────────────────────────────── */
 .split { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 56px; }
-@media (max-width: 960px) { .split { grid-template-columns: 1fr; } }
+@media (max-width: 960px) { .split { grid-template-columns: minmax(0, 1fr); } }
 
 .log-list, .notice-list { list-style: none; margin: 0; padding: 0; border-top: 2px solid var(--ink); }
 .log-list li, .notice-list li { border-bottom: 1px solid var(--rule); }
@@ -288,7 +288,7 @@ a.byline:hover { text-decoration: underline; text-underline-offset: 3px; }
 .side-note { margin: 6px 0 24px; font-size: 14px; color: var(--graphite); line-height: 1.6; }
 .side-note a { color: var(--cobalt); }
 @media (max-width: 960px) {
-  .with-side { grid-template-columns: 1fr; }
+  .with-side { grid-template-columns: minmax(0, 1fr); }
   .side { position: static; border-top: var(--stem) solid var(--ink); padding-top: 24px; }
 }
 
@@ -491,7 +491,7 @@ a.byline:hover { text-decoration: underline; text-underline-offset: 3px; }
 /* ── 바닥글: 검은 머리글·히어로와 대비되는 코발트 띠. 로고 대신 글자로 끝맺는다 ─ */
 .site-footer { background: var(--cobalt); color: #fff; flex-shrink: 0; }
 .footer-inner {
-  display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 28px 40px;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 28px 40px;
   max-width: calc(var(--wrap) + 2 * var(--gutter)); margin-inline: auto;
   padding: clamp(56px, 8vw, 96px) var(--gutter) 32px;
 }
@@ -510,7 +510,7 @@ a.byline:hover { text-decoration: underline; text-underline-offset: 3px; }
   font-size: 13px; color: rgba(255, 255, 255, 0.82);
 }
 .site-footer :focus-visible { outline-color: #fff; }
-@media (max-width: 720px) { .footer-inner { grid-template-columns: 1fr; } }
+@media (max-width: 720px) { .footer-inner { grid-template-columns: minmax(0, 1fr); } }
 .noscript { padding: 40px var(--gutter); }
 
 /* ── 화면 전환: 새 화면이 o의 사선처럼 45°로 밀려 들어온다 ─ */
@@ -525,3 +525,14 @@ a.byline:hover { text-decoration: underline; text-underline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+.confirm-dialog {
+  --chamfer: 14px;
+  width: min(400px, calc(100vw - 32px)); padding: 28px 28px 24px; border: 0;
+  background: var(--paper); color: var(--ink);
+  clip-path: polygon(var(--chamfer) 0, 100% 0, 100% calc(100% - var(--chamfer)), calc(100% - var(--chamfer)) 100%, 0 100%, 0 var(--chamfer));
+}
+.confirm-dialog::backdrop { background: rgba(0, 0, 0, 0.55); }
+.confirm-message { font-size: 17px; font-weight: 500; }
+.confirm-error:not(:empty) { margin-top: 12px; padding: 8px 12px; background: var(--mist); font-size: 14px; }
+.confirm-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24px; }
