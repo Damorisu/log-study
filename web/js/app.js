@@ -5,13 +5,14 @@ import { Redirect, setNavigator } from './nav.js';
 import { loadSession, onSessionChange } from './session.js';
 import { html, prefersReducedMotion, standing, toString } from './ui.js';
 import * as account from './views/account.js';
+import * as awards from './views/awards.js';
 import * as challenges from './views/challenges.js';
 import { failure, notFound } from './views/common.js';
 import * as home from './views/home.js';
 import * as logs from './views/logs.js';
 import * as notices from './views/notices.js';
 
-const ROUTES = [home, notices, challenges, logs, account].flatMap((m) => m.routes);
+const ROUTES = [home, notices, challenges, logs, awards, account].flatMap((m) => m.routes);
 
 const main = document.getElementById('view');
 const cursor = document.querySelector('.nav-cursor');

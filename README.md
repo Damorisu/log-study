@@ -42,6 +42,7 @@
 - **풀이 로그**: 챌린지 하나에 속하며 상태를 `진행 중(doing)`, `해결(solved)`, `막힘(stuck)` 중 하나로 남긴다. 로그를 쓰면 해당 챌린지에 자동으로 도전 신청된다. 본문은 Markdown(시도한 것 / 막힌 곳 / 다음에 할 것 틀)으로 작성한다. 수정은 쓴 사람 본인만 가능하고, 삭제는 본인과 운영진이 할 수 있다. 상세 화면에서 같은 챌린지에 남은 다른 로그도 함께 본다.
 - **프로필**: 회원별 페이지에서 소개, GitHub, 웹사이트, 도전 중인 챌린지(내 로그 수·해결 여부 포함), 남긴 로그를 본다. 본인은 이름·소개·링크·비밀번호를 바꿀 수 있고, 기수를 받기 전이라면 학년도 수정할 수 있다.
 - **기수 연대기**: 이미 기수를 받은 기수와 다음에 받을 기수 하나까지의 회원 수·로그 수·해결 수를 홈 화면 그래프로 보여 준다. 첫 기수가 붙기 전에는 1기(현재 3학년)만 표시한다.
+- **수상**: 조회는 누구나 할 수 있고, 추가·고치기·지우기는 운영진만 할 수 있다. 홈의 기수 연대기 옆 패널에 최근 수상을 보여 주며, `/awards`에서 연도별 목록을, 회원 프로필에서 받은 상을 표시한다.
 - **댓글 · 답글**: 공지·챌린지·풀이 로그 상세 화면 아래에 Markdown 댓글(최대 5,000자)과 답글을 남긴다. 수정은 작성자 본인만, 삭제는 본인과 운영진이 할 수 있다. 답글은 3단계까지 들여쓰고, 그보다 깊은 답글은 3단계에 평탄하게 배치하며 대상 댓글 링크를 붙인다. 답글이 없는 댓글은 바로 삭제하고 빈 삭제 부모도 함께 정리하며, 답글이 남은 댓글은 본문을 비우고 `삭제된 댓글입니다.`로 표시해 계층을 유지한다.
 - **이미지 · GIF 업로드**: 편집기에서 클립보드 붙여넣기, 파일 끌어놓기, 파일 선택으로 이미지를 올린다. PNG·JPEG·GIF·WebP를 지원하며 파일당 최대 10 MiB, 회원당 시간당 60개까지 올릴 수 있다. 서버는 파일 헤더로 형식과 크기를 검사해 sha256 이름으로 저장하고, 본문 이미지는 클릭해 확대해 본다.
 - **편집기**: 도구 막대, `/` 명령 메뉴, 단축키(`Cmd/Ctrl+B` 굵게, `I` 기울임, `Shift+X` 취소선, `E` 인라인 코드, `K` 링크), 작성·미리보기·나란히 보기 탭을 제공한다. 선택 영역에 URL을 붙여넣으면 링크로 감싸며, 코드 블록과 목록에서는 `Tab` 들여쓰기와 `Enter` 자동 이어쓰기를 지원한다.
@@ -162,7 +163,7 @@ sequenceDiagram
 
 ## ER 다이어그램
 
-`migrations/0001_init.sql` ~ `0003_comments.sql` 기준 핵심 컬럼과 관계다.
+`migrations/0001_init.sql` ~ `0004_awards.sql` 기준 핵심 컬럼과 관계다.
 
 ```mermaid
 erDiagram
@@ -240,6 +241,21 @@ erDiagram
     timestamptz deleted_at "소프트 삭제"
   }
 
+  awards {
+    bigserial id PK
+    text title
+    text event
+    date awarded_on
+    text team
+    bigint created_by FK
+  }
+
+  award_members {
+    bigint award_id PK,FK
+    bigint member_id PK,FK
+    integer position
+  }
+
   members ||--o{ sessions : "세션"
   members ||--o{ notices : "작성"
   members ||--o{ challenges : "출제"
@@ -253,6 +269,9 @@ erDiagram
   challenges |o--o{ comments : "댓글"
   logs |o--o{ comments : "댓글"
   comments |o--o{ comments : "답글"
+  members |o--o{ awards : "등록"
+  awards ||--o{ award_members : "수상자"
+  members ||--o{ award_members : "수상"
 ```
 
 ## 실행
@@ -284,8 +303,8 @@ src/
   main.rs          서버 시작, 환경 변수, 마이그레이션·시드, 정적 파일·업로드·SPA 폴백
   auth.rs          세션 쿠키, CSRF 미들웨어, 로그인 실패 제한
   standing.rs      학년·기수 계산 (서울 시각 기준)
-  api/             JSON API (account, members, notices, challenges, logs, chronicle, comments, uploads, unfurl)
-migrations/        PostgreSQL 스키마 (0001_init.sql ~ 0003_comments.sql)
+  api/             JSON API (account, members, notices, challenges, logs, chronicle, awards, comments, uploads, unfurl)
+migrations/        PostgreSQL 스키마 (0001_init.sql ~ 0004_awards.sql)
 seeds/             개발용 예시 데이터 (seed.sql)
 web/               빌드 없는 바닐라 ES 모듈 SPA (index.html, js/app.js, js/views/)
 docs/screenshots/  화면 스크린샷

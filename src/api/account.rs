@@ -212,8 +212,8 @@ async fn update_me(
 ) -> ApiResult<Me> {
     let display_name = text(&input.display_name, "이름", 1, 30)?;
     let bio = text(&input.bio, "소개", 0, 500)?;
-    let github = url(&input.github, "GitHub 주소")?;
-    let website = url(&input.website, "웹사이트 주소")?;
+    let github = url(&input.github, "GitHub 주소", 200)?;
+    let website = url(&input.website, "웹사이트 주소", 200)?;
     let this_year = standing::seoul_year();
     let graduation_year = match (input.grade, user.graduation_year) {
         (Some(g), Some(current)) => {

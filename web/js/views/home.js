@@ -1,4 +1,5 @@
 // 홈: 로고 히어로, 기수 연대기(미래로 뻗는 그래프), 최신 로그, 공지
+import { awardsPanel } from './awards.js';
 import { get } from '../api.js';
 import { mountField } from '../field.js';
 import { logoSVG, playIntro } from '../logo.js';
@@ -73,10 +74,10 @@ const home = {
   section: null,
   title: () => '.log',
   async load() {
-    const [chron, logs, notices] = await Promise.all([get('/chronicle'), get('/logs?limit=8'), get('/notices')]);
-    return { chron, logs, notices };
+    const [chron, logs, notices, awards] = await Promise.all([get('/chronicle'), get('/logs?limit=8'), get('/notices'), get('/awards?limit=20').catch(() => null)]);
+    return { chron, logs, notices, awards };
   },
-  render: ({ chron, logs, notices }) => html`
+  render: ({ chron, logs, notices, awards }) => html`
 <section class="hero">
   <canvas class="hero-field" aria-hidden="true"></canvas>
   <div class="hero-inner">
@@ -93,9 +94,12 @@ const home = {
   </div>` : ''}
 </section>
 
-<section class="section" aria-labelledby="chronicle-h">
-  <header class="section-head"><h2 id="chronicle-h">기수 연대기</h2></header>
-  ${chronicle(chron)}
+<section class="section chrono-awards">
+  <div class="chrono-col" aria-labelledby="chronicle-h">
+    <header class="section-head"><h2 id="chronicle-h">기수 연대기</h2></header>
+    ${chronicle(chron)}
+  </div>
+  <aside class="awards-col" aria-labelledby="awards-h">${awards === null ? html`<div class="awards-panel"><h2 id="awards-h">수상</h2><p class="awards-empty">수상 기록을 불러오지 못했습니다.</p></div>` : awardsPanel(awards)}</aside>
 </section>
 
 <section class="section split">

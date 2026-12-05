@@ -45,6 +45,14 @@ struct Joined {
     joined_at: String,
 }
 
+#[derive(Serialize, FromRow)]
+struct Award {
+    id: i64,
+    title: String,
+    event: String,
+    awarded_on: String,
+}
+
 #[derive(Serialize)]
 struct Profile {
     #[serde(flatten)]
@@ -52,6 +60,7 @@ struct Profile {
     challenges: Vec<Joined>,
     logs: Vec<LogItem>,
     is_me: bool,
+    awards: Vec<Award>,
 }
 
 async fn profile(
@@ -90,11 +99,20 @@ async fn profile(
     .bind(member.id)
     .fetch_all(&s.db)
     .await?;
+    let awards = sqlx::query_as(
+        "SELECT a.id, a.title, a.event, to_char(a.awarded_on, 'YYYY-MM-DD') AS awarded_on
+         FROM awards a JOIN award_members am ON am.award_id = a.id
+         WHERE am.member_id = $1 ORDER BY a.awarded_on DESC, a.id DESC",
+    )
+    .bind(member.id)
+    .fetch_all(&s.db)
+    .await?;
     let is_me = viewer.is_some_and(|v| v.id == member.id);
     Ok(Json(Profile {
         member,
         challenges,
         logs,
         is_me,
+        awards,
     }))
 }

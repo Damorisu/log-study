@@ -26,6 +26,7 @@ macro_rules! log_items {
 }
 
 mod account;
+mod awards;
 mod challenges;
 mod chronicle;
 mod comments;
@@ -51,6 +52,7 @@ pub fn router() -> Router<AppState> {
         .merge(unfurl::router())
         .merge(comments::router())
         .merge(account::router())
+        .merge(awards::router())
         .merge(members::router())
         .merge(notices::router())
         .merge(challenges::router())
@@ -98,8 +100,8 @@ pub fn text(value: &str, field: &str, min: usize, max: usize) -> Result<String, 
 }
 
 /// 비어 있거나 http(s) 주소여야 한다.
-pub fn url(value: &str, field: &str) -> Result<String, AppError> {
-    let v = text(value, field, 0, 200)?;
+pub fn url(value: &str, field: &str, max: usize) -> Result<String, AppError> {
+    let v = text(value, field, 0, max)?;
     if v.is_empty() || v.starts_with("https://") || v.starts_with("http://") {
         Ok(v)
     } else {

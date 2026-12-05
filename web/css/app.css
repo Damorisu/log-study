@@ -32,7 +32,12 @@ body {
   overflow-wrap: anywhere;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
 }
+#view { flex: 1 0 auto; min-width: 0; }
 img, svg { display: block; }
 a { color: inherit; }
 h1, h2, h3 { margin: 0; line-height: 1.25; letter-spacing: -0.02em; text-wrap: balance; }
@@ -484,7 +489,7 @@ a.byline:hover { text-decoration: underline; text-underline-offset: 3px; }
 .profile-since { margin-top: 48px; font-size: 13px; color: var(--graphite); }
 
 /* ── 바닥글: 검은 머리글·히어로와 대비되는 코발트 띠. 로고 대신 글자로 끝맺는다 ─ */
-.site-footer { background: var(--cobalt); color: #fff; }
+.site-footer { background: var(--cobalt); color: #fff; flex-shrink: 0; }
 .footer-inner {
   display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 28px 40px;
   max-width: calc(var(--wrap) + 2 * var(--gutter)); margin-inline: auto;

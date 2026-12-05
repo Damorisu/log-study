@@ -89,6 +89,9 @@ const profile = {
       ${p.github ? html`<li><a href="${safeProfileURL(p.github)}" target="_blank" rel="noopener noreferrer">GitHub</a></li>` : ''}
       ${p.website ? html`<li><a href="${safeProfileURL(p.website)}" target="_blank" rel="noopener noreferrer">웹사이트</a></li>` : ''}
     </ul>` : ''}
+    ${p.awards.length ? html`<ul class="profile-awards" aria-label="수상">${p.awards.map((a) => html`<li>
+      <time datetime="${a.awarded_on}">${a.awarded_on.slice(0, 7).replace('-', '.')}</time><strong>${a.title}</strong><span>${a.event}</span>
+    </li>`)}</ul>` : ''}
     <div class="split profile-body">
       <section aria-labelledby="joined-h">
         <header class="section-head row"><h2 id="joined-h">도전 중인 챌린지</h2></header>
