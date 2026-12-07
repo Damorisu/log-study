@@ -177,16 +177,7 @@ struct ChallengeIn {
     tags: Vec<String>,
 }
 
-struct Valid {
-    title: String,
-    summary: String,
-    body: String,
-    category: String,
-    difficulty: i16,
-    tags: Vec<String>,
-}
-
-fn validate(input: ChallengeIn) -> Result<Valid, AppError> {
+fn validate(input: ChallengeIn) -> Result<ChallengeIn, AppError> {
     if !CATEGORIES.contains(&input.category.as_str()) {
         return Err(bad("분야를 골라 주세요."));
     }
@@ -203,7 +194,7 @@ fn validate(input: ChallengeIn) -> Result<Valid, AppError> {
     if tags.len() > 6 {
         return Err(bad("태그는 6개까지 붙일 수 있습니다."));
     }
-    Ok(Valid {
+    Ok(ChallengeIn {
         title: text(&input.title, "제목", 1, 120)?,
         summary: text(&input.summary, "한 줄 요약", 1, 200)?,
         body: text(&input.body, "본문", 0, 50_000)?,

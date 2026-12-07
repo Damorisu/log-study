@@ -14,7 +14,7 @@ const nextPath = (query) => {
   if (!next.startsWith('/') || /[\\\u0000-\u0020]/.test(next)) return '/';
   try {
     const url = new URL(next, location.origin);
-    if (url.origin !== location.origin || /^\/(login|signup)\/?$/.test(url.pathname)) return '/';
+    if (url.origin !== location.origin || url.pathname.startsWith('//') || /^\/(login|signup)\/?$/.test(url.pathname)) return '/';
     return url.pathname + url.search + url.hash;
   } catch { return '/'; }
 };

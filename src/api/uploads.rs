@@ -6,7 +6,7 @@ use crate::{
 };
 use axum::{
     Json, Router,
-    body::to_bytes,
+    body::{Bytes, to_bytes},
     extract::{Request, State},
     routing::post,
 };
@@ -119,6 +119,13 @@ fn image(b: &[u8]) -> Option<(&'static str, &'static str, u32, u32)> {
     };
     (w > 0 && h > 0 && w <= i32::MAX as u32 && h <= i32::MAX as u32).then_some((ext, mime, w, h))
 }
+fn validate_dimensions(width: u32, height: u32) -> Result<(), AppError> {
+    if width > 16_384 || height > 16_384 || u64::from(width) * u64::from(height) > 40_000_000 {
+        return Err(AppError::BadRequest("이미지가 너무 큽니다.".into()));
+    }
+    Ok(())
+}
+
 async fn upload(
     State(s): State<AppState>,
     Auth(user): Auth,
@@ -128,6 +135,7 @@ async fn upload(
         .await
         .map_err(|_| AppError::PayloadTooLarge)?;
     let (ext, mime, width, height) = image(&bytes).ok_or(AppError::UnsupportedMediaType)?;
+    validate_dimensions(width, height)?;
     let url = save(&s, user.id, &bytes, ext, mime, width, height).await?;
     Ok(Json(
         json!({"url":url,"mime":mime,"size":bytes.len(),"width":width,"height":height}),
@@ -136,7 +144,7 @@ async fn upload(
 async fn save(
     s: &AppState,
     member: i64,
-    bytes: &[u8],
+    bytes: &Bytes,
     ext: &str,
     mime: &str,
     width: u32,
@@ -157,7 +165,7 @@ async fn save(
         return Err(AppError::TooManyRequests);
     }
     let hash: String = sqlx::query_scalar("SELECT encode(digest($1::bytea,'sha256'),'hex')")
-        .bind(bytes)
+        .bind(bytes.as_ref())
         .fetch_one(&mut *tx)
         .await?;
     // 다른 회원이 같은 바이트를 동시에 올려도 파일은 한 번만 쓴다.
@@ -172,7 +180,7 @@ async fn save(
         std::env::var("UPLOAD_DIR").unwrap_or_else(|_| "data/uploads".into()),
     );
     let name = format!("{hash}.{ext}");
-    let data = bytes.to_vec();
+    let data = bytes.clone();
     let filename = name.clone();
     tokio::task::spawn_blocking(move || -> std::io::Result<()> {
         std::fs::create_dir_all(&dir)?;
@@ -216,6 +224,40 @@ async fn save(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[tokio::test]
+    async fn pixel_limits_reject_oversized_images_with_bad_request() {
+        use axum::{http::StatusCode, response::IntoResponse};
+
+        for (width, height) in [(16_384, 1), (1, 16_384), (8_000, 5_000)] {
+            assert!(validate_dimensions(width, height).is_ok());
+        }
+        for (width, height) in [
+            (16_385, 1),
+            (1, 16_385),
+            (8_001, 5_000),
+            (u32::MAX, u32::MAX),
+        ] {
+            let mut png = b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR".to_vec();
+            png.extend(width.to_be_bytes());
+            png.extend(height.to_be_bytes());
+            if width <= i32::MAX as u32 && height <= i32::MAX as u32 {
+                let (_, _, w, h) = image(&png).unwrap();
+                assert_eq!((w, h), (width, height));
+            }
+            let error = match validate_dimensions(width, height) {
+                Err(error) => error,
+                Ok(()) => panic!("oversized image accepted"),
+            };
+            let response = error.into_response();
+            assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+            let body = to_bytes(response.into_body(), 1024).await.unwrap();
+            assert_eq!(
+                serde_json::from_slice::<serde_json::Value>(&body).unwrap(),
+                json!({"error": "이미지가 너무 큽니다."})
+            );
+        }
+    }
+
     #[test]
     fn webp_variants_and_truncation() {
         let mut lossless = b"RIFF\x12\0\0\0WEBPVP8L\x05\0\0\0\x2f".to_vec();

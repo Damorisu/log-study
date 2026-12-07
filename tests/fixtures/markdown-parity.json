@@ -1,0 +1,359 @@
+[
+  {
+    "source": "text ![alt](/uploads/a.png)",
+    "html": "<p>text <img src=\"/uploads/a.png\" alt=\"alt\" loading=\"lazy\" referrerpolicy=\"no-referrer\" data-zoom tabindex=\"0\" role=\"button\" aria-label=\"alt\"></p>",
+    "text": "text alt",
+    "highlighted": "text <span class=\"hl-a\">![alt]</span>(<span class=\"hl-s\">/uploads/a.png</span>)"
+  },
+  {
+    "source": "text ![](/uploads/a.gif)",
+    "html": "<p>text <img src=\"/uploads/a.gif\" alt=\"\" loading=\"lazy\" referrerpolicy=\"no-referrer\" data-zoom tabindex=\"0\" role=\"button\" aria-label=\"이미지 확대\"></p>",
+    "text": "text ![](/uploads/a.gif)",
+    "highlighted": "text <span class=\"hl-a\">![]</span>(<span class=\"hl-s\">/uploads/a.gif</span>)"
+  },
+  {
+    "source": "![alt](/uploads/a.png \"caption\")",
+    "html": "<figure class=\"image\"><img src=\"/uploads/a.png\" alt=\"alt\" title=\"caption\" loading=\"lazy\" referrerpolicy=\"no-referrer\" data-zoom tabindex=\"0\" role=\"button\" aria-label=\"alt\"><figcaption>caption</figcaption></figure>",
+    "text": "alt",
+    "highlighted": "<span class=\"hl-a\">![alt]</span>(<span class=\"hl-s\">/uploads/a.png &quot;caption&quot;</span>)"
+  },
+  {
+    "source": "text ![alt](/uploads/a.png \"\")",
+    "html": "<p>text <img src=\"/uploads/a.png\" alt=\"alt\" loading=\"lazy\" referrerpolicy=\"no-referrer\" data-zoom tabindex=\"0\" role=\"button\" aria-label=\"alt\"></p>",
+    "text": "text alt",
+    "highlighted": "text <span class=\"hl-a\">![alt]</span>(<span class=\"hl-s\">/uploads/a.png &quot;&quot;</span>)"
+  },
+  {
+    "source": "text ![<>&\"'](https://example.com/a \"<>&'\")",
+    "html": "<p>text <img src=\"https://example.com/a\" alt=\"&lt;&gt;&amp;&quot;&#39;\" title=\"&lt;&gt;&amp;&#39;\" loading=\"lazy\" referrerpolicy=\"no-referrer\" data-zoom tabindex=\"0\" role=\"button\" aria-label=\"&lt;&gt;&amp;&quot;&#39;\"></p>",
+    "text": "text <>&\"'",
+    "highlighted": "text <span class=\"hl-a\">![&lt;&gt;&amp;&quot;&#39;]</span>(<span class=\"hl-s\">https://example.com/a &quot;&lt;&gt;&amp;&#39;&quot;</span>)"
+  },
+  {
+    "source": "![a](http://example.com/a)",
+    "html": "<p>a</p>",
+    "text": "a",
+    "highlighted": "<span class=\"hl-a\">![a]</span>(<span class=\"hl-s\">http://example.com/a</span>)"
+  },
+  {
+    "source": "![a](javascript:alert(1))",
+    "html": "<p>a)</p>",
+    "text": "a)",
+    "highlighted": "<span class=\"hl-a\">![a]</span>(<span class=\"hl-s\">javascript:alert(1)</span>)"
+  },
+  {
+    "source": "text ![a](/uploads/a(b)c \"title\")",
+    "html": "<p>text <img src=\"/uploads/a(b\" alt=\"a\" loading=\"lazy\" referrerpolicy=\"no-referrer\" data-zoom tabindex=\"0\" role=\"button\" aria-label=\"a\">c &quot;title&quot;)</p>",
+    "text": "text ac \"title\")",
+    "highlighted": "text <span class=\"hl-a\">![a]</span>(<span class=\"hl-s\">/uploads/a(b)c &quot;title&quot;</span>)"
+  },
+  {
+    "source": "text ![a](/uploads/a\"b)",
+    "html": "<p>text <img src=\"/uploads/a&quot;b\" alt=\"a\" loading=\"lazy\" referrerpolicy=\"no-referrer\" data-zoom tabindex=\"0\" role=\"button\" aria-label=\"a\"></p>",
+    "text": "text a",
+    "highlighted": "text <span class=\"hl-a\">![a]</span>(<span class=\"hl-s\">/uploads/a&quot;b</span>)"
+  },
+  {
+    "source": "text ![a](/uploads/a \t \"title with ) and [brackets]\") tail",
+    "html": "<p>text <img src=\"/uploads/a\" alt=\"a\" title=\"title with ) and [brackets]\" loading=\"lazy\" referrerpolicy=\"no-referrer\" data-zoom tabindex=\"0\" role=\"button\" aria-label=\"a\"> tail</p>",
+    "text": "text a and [brackets]\") tail",
+    "highlighted": "text <span class=\"hl-a\">![a]</span>(<span class=\"hl-s\">/uploads/a \t &quot;title with </span>) and [brackets]&quot;) tail"
+  },
+  {
+    "source": "text ![a](/uploads/a \"missing)",
+    "html": "<p>text ![a](/uploads/a &quot;missing)</p>",
+    "text": "text a",
+    "highlighted": "text <span class=\"hl-a\">![a]</span>(<span class=\"hl-s\">/uploads/a &quot;missing</span>)"
+  },
+  {
+    "source": "text ![a](/uploads/a \"title\" )",
+    "html": "<p>text ![a](/uploads/a &quot;title&quot; )</p>",
+    "text": "text a",
+    "highlighted": "text <span class=\"hl-a\">![a]</span>(<span class=\"hl-s\">/uploads/a &quot;title&quot; </span>)"
+  },
+  {
+    "source": "text ![a](/uploads/a \"one ![b](x \"two\")",
+    "html": "<p>text ![a](/uploads/a &quot;one b</p>",
+    "text": "text a",
+    "highlighted": "text ![a](/uploads/a &quot;one <span class=\"hl-a\">![b]</span>(<span class=\"hl-s\">x &quot;two&quot;</span>)"
+  },
+  {
+    "source": "![a](![a](![a](![a](![a](![a](![a](![a](",
+    "html": "<p>![a](![a](![a](![a](![a](![a](![a](![a](</p>",
+    "text": "![a](![a](![a](![a](![a](![a](![a](![a](",
+    "highlighted": "![a](![a](![a](![a](![a](![a](![a](![a]("
+  },
+  {
+    "source": "[a]([a]([a]([a]([a]([a]([a]([a](",
+    "html": "<p>[a]([a]([a]([a]([a]([a]([a]([a](</p>",
+    "text": "[a]([a]([a]([a]([a]([a]([a]([a](",
+    "highlighted": "[a]([a]([a]([a]([a]([a]([a]([a]("
+  },
+  {
+    "source": "text [empty]() ![](/uploads/a)",
+    "html": "<p>text [empty]() <img src=\"/uploads/a\" alt=\"\" loading=\"lazy\" referrerpolicy=\"no-referrer\" data-zoom tabindex=\"0\" role=\"button\" aria-label=\"이미지 확대\"></p>",
+    "text": "text empty ![](/uploads/a)",
+    "highlighted": "text <span class=\"hl-a\">[empty]</span>() <span class=\"hl-a\">![]</span>(<span class=\"hl-s\">/uploads/a</span>)"
+  },
+  {
+    "source": "text [label](/path) [fragment](#part)",
+    "html": "<p>text <a class=\"\" href=\"/path\"><span class=\"link-body\"><strong data-title>label</strong></span></a> <a class=\"\" href=\"#part\"><span class=\"link-body\"><strong data-title>fragment</strong></span></a></p>",
+    "text": "text label fragment",
+    "highlighted": "text <span class=\"hl-a\">[label]</span>(<span class=\"hl-s\">/path</span>) <span class=\"hl-a\">[fragment]</span>(<span class=\"hl-s\">#part</span>)"
+  },
+  {
+    "source": "[**bold** *italic*](https://example.com/a)",
+    "html": "<p><a class=\"\" href=\"https://example.com/a\" target=\"_blank\" rel=\"noopener noreferrer\"><span class=\"link-body\"><strong data-title><strong>bold</strong> <em>italic</em></strong></span></a></p>",
+    "text": "bold italic",
+    "highlighted": "<span class=\"hl-a\">[**bold** *italic*]</span>(<span class=\"hl-s\">https://example.com/a</span>)"
+  },
+  {
+    "source": "[https://example.com/a](https://example.com/a)",
+    "html": "<p><a class=\"link-chip bookmark-chip\" href=\"https://example.com/a\" target=\"_blank\" rel=\"noopener noreferrer\" data-unfurl=\"https://example.com/a\"><span class=\"link-icon\" aria-hidden=\"true\">↗</span><span class=\"link-body\"><strong data-title>example.com/a</strong></span></a></p>",
+    "text": "https://example.com/a",
+    "highlighted": "<span class=\"hl-a\">[https://example.com/a]</span>(<span class=\"hl-s\">https://example.com/a</span>)"
+  },
+  {
+    "source": "[github](https://github.com/o/r/issues/12)",
+    "html": "<p><a class=\"link-chip github-chip\" href=\"https://github.com/o/r/issues/12\" target=\"_blank\" rel=\"noopener noreferrer\"><svg class=\"github-mark\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path fill=\"currentColor\" d=\"M12 1a11 11 0 0 0-3.5 21.4v-3c-3 .6-3.7-1.3-3.7-1.3-.5-1.3-1.2-1.6-1.2-1.6-1-.7.1-.7.1-.7 1.1.1 1.7 1.1 1.7 1.1 1 1.7 2.5 1.2 3.1.9.1-.7.4-1.2.7-1.5-2.4-.3-5-1.2-5-5.5 0-1.2.4-2.2 1.1-3-.1-.3-.5-1.4.1-3 0 0 .9-.3 3 1.1a10 10 0 0 1 5.8 0c2.1-1.4 3-1.1 3-1.1.6 1.6.2 2.7.1 3 .7.8 1.1 1.8 1.1 3 0 4.3-2.6 5.2-5 5.5.4.3.7 1 .7 2v4A11 11 0 0 0 12 1Z\"/></svg><span class=\"link-body\"><strong data-title>github</strong></span></a></p>",
+    "text": "github",
+    "highlighted": "<span class=\"hl-a\">[github]</span>(<span class=\"hl-s\">https://github.com/o/r/issues/12</span>)"
+  },
+  {
+    "source": "[a](https://example.com/a(b)c)",
+    "html": "<p><a class=\"\" href=\"https://example.com/a(b)c\" target=\"_blank\" rel=\"noopener noreferrer\"><span class=\"link-body\"><strong data-title>a</strong></span></a></p>",
+    "text": "ac)",
+    "highlighted": "<span class=\"hl-a\">[a]</span>(<span class=\"hl-s\">https://example.com/a(b)c</span>)"
+  },
+  {
+    "source": "[a](https://example.com/a()b(c))",
+    "html": "<p><a class=\"\" href=\"https://example.com/a()b(c)\" target=\"_blank\" rel=\"noopener noreferrer\"><span class=\"link-body\"><strong data-title>a</strong></span></a></p>",
+    "text": "ab(c))",
+    "highlighted": "<span class=\"hl-a\">[a]</span>(<span class=\"hl-s\">https://example.com/a()b(c)</span>)"
+  },
+  {
+    "source": "[a](https://example.com/a(b(c)))",
+    "html": "<p>[a](<a class=\"link-chip bookmark-chip\" href=\"https://example.com/a(b(c)))\" target=\"_blank\" rel=\"noopener noreferrer\" data-unfurl=\"https://example.com/a(b(c)))\"><span class=\"link-icon\" aria-hidden=\"true\">↗</span><span class=\"link-body\"><strong data-title>example.com/a(b(c)))</strong></span></a></p>",
+    "text": "a))",
+    "highlighted": "<span class=\"hl-a\">[a]</span>(<span class=\"hl-s\">https://example.com/a(b(c))</span>)"
+  },
+  {
+    "source": "[outer [inner](/a)](/b)",
+    "html": "<p>[outer <a class=\"\" href=\"/a\"><span class=\"link-body\"><strong data-title>inner</strong></span></a>](/b)</p>",
+    "text": "[outer inner](/b)",
+    "highlighted": "[outer <span class=\"hl-a\">[inner]</span>(<span class=\"hl-s\">/a</span>)](/b)"
+  },
+  {
+    "source": "[a](/a b) [a](/a\\b) [a](//evil.com) [a](java\u0000script:bad)",
+    "html": "<p>[a](/a b) a a a</p>",
+    "text": "a a a a",
+    "highlighted": "<span class=\"hl-a\">[a]</span>(<span class=\"hl-s\">/a b</span>) <span class=\"hl-a\">[a]</span>(<span class=\"hl-s\">/a\\b</span>) <span class=\"hl-a\">[a]</span>(<span class=\"hl-s\">//evil.com</span>) <span class=\"hl-a\">[a]</span>(<span class=\"hl-s\">java\u0000script:bad</span>)"
+  },
+  {
+    "source": "`![a](/uploads/a)` [[key]] [[label](/a)]",
+    "html": "<p><code>![a](/uploads/a)</code> <kbd>key</kbd> [<a class=\"\" href=\"/a\"><span class=\"link-body\"><strong data-title>label</strong></span></a>]</p>",
+    "text": "a [[key]] [label]",
+    "highlighted": "<span class=\"hl-s\">`![a](/uploads/a)`</span> [[key]] [<span class=\"hl-a\">[label]</span>(<span class=\"hl-s\">/a</span>)]"
+  },
+  {
+    "source": "text ![a](/uploads/a)[b](/b)![c](/uploads/c \"d\")",
+    "html": "<p>text <img src=\"/uploads/a\" alt=\"a\" loading=\"lazy\" referrerpolicy=\"no-referrer\" data-zoom tabindex=\"0\" role=\"button\" aria-label=\"a\"><a class=\"\" href=\"/b\"><span class=\"link-body\"><strong data-title>b</strong></span></a><img src=\"/uploads/c\" alt=\"c\" title=\"d\" loading=\"lazy\" referrerpolicy=\"no-referrer\" data-zoom tabindex=\"0\" role=\"button\" aria-label=\"c\"></p>",
+    "text": "text abc",
+    "highlighted": "text <span class=\"hl-a\">![a]</span>(<span class=\"hl-s\">/uploads/a</span>)<span class=\"hl-a\">[b]</span>(<span class=\"hl-s\">/b</span>)<span class=\"hl-a\">![c]</span>(<span class=\"hl-s\">/uploads/c &quot;d&quot;</span>)"
+  },
+  {
+    "source": "[a](x[y](z)) [b](x\\)y) [c](x\\\\) tail",
+    "html": "<p>a by) c tail</p>",
+    "text": "a) by) c tail",
+    "highlighted": "<span class=\"hl-a\">[a]</span>(<span class=\"hl-s\">x[y](z)</span>) <span class=\"hl-a\">[b]</span>(<span class=\"hl-s\">x\\)y</span>) <span class=\"hl-a\">[c]</span>(<span class=\"hl-s\">x\\\\</span>) tail"
+  },
+  {
+    "source": "a `one` ``two ` three`` ```four````` five",
+    "html": "<p>a <code>one</code> `<code>two </code> three`<code> </code>`<code>four</code>```` five</p>",
+    "text": "a one two three ` five",
+    "highlighted": "a <span class=\"hl-s\">`one`</span> <span class=\"hl-s\">``two ` three``</span> ```four````` five"
+  },
+  {
+    "source": "a \\``` one `` tail ` last",
+    "html": "<p>a \\``<code> one </code><code> tail </code> last</p>",
+    "text": "a \\",
+    "highlighted": "a \\`<span class=\"hl-s\">`` one ``</span> tail ` last"
+  },
+  {
+    "source": "a `one \\` two ``three``",
+    "html": "<p>a <code>one \\</code> two `<code>three</code>`</p>",
+    "text": "a one \\ two three",
+    "highlighted": "a <span class=\"hl-s\">`one \\`</span> two <span class=\"hl-s\">``three``</span>"
+  },
+  {
+    "source": "a **bold** ~~strike~~ *em* [a](b(c(d)))",
+    "html": "<p>a <strong>bold</strong> <del>strike</del> <em>em</em> [a](b(c(d)))</p>",
+    "text": "a bold strike em a))",
+    "highlighted": "a <span class=\"hl-k\">**bold**</span> <span class=\"hl-c\">~~strike~~</span> <span class=\"hl-t\">*em*</span> <span class=\"hl-a\">[a]</span>(<span class=\"hl-s\">b(c(d))</span>)"
+  },
+  {
+    "source": "> [!NOTE] [a](b)\n> ![c](/uploads/c)",
+    "html": "<aside class=\"callout note\"><strong class=\"callout-title\">■ a</strong><figure class=\"image\"><img src=\"/uploads/c\" alt=\"c\" loading=\"lazy\" referrerpolicy=\"no-referrer\" data-zoom tabindex=\"0\" role=\"button\" aria-label=\"c\"></figure></aside>",
+    "text": "[!NOTE] a c",
+    "highlighted": "<span class=\"hl-m\">&gt; </span><span class=\"hl-m\">[!NOTE]</span> <span class=\"hl-a\">[a]</span>(<span class=\"hl-s\">b</span>)\n<span class=\"hl-m\">&gt; </span><span class=\"hl-a\">![c]</span>(<span class=\"hl-s\">/uploads/c</span>)"
+  },
+  {
+    "source": "<!-- comment\ncontinued --> [a](b(c))",
+    "html": "<p>&lt;!-- comment continued --&gt; a</p>",
+    "text": "<!-- comment continued --> a)",
+    "highlighted": "<span class=\"hl-c\">&lt;!-- comment</span>\n<span class=\"hl-c\">continued --&gt;</span> <span class=\"hl-a\">[a]</span>(<span class=\"hl-s\">b(c)</span>)"
+  },
+  {
+    "source": "- [x] [a](b(c))\r\n- ![a](/uploads/a)",
+    "html": "<ul><li class=\"task\"><input type=\"checkbox\" disabled checked aria-label=\"완료\">a</li><li><img src=\"/uploads/a\" alt=\"a\" loading=\"lazy\" referrerpolicy=\"no-referrer\" data-zoom tabindex=\"0\" role=\"button\" aria-label=\"a\"></li></ul>",
+    "text": "[x] a) a",
+    "highlighted": "<span class=\"hl-k\">-</span> <span class=\"hl-b\">[x]</span> <span class=\"hl-a\">[a]</span>(<span class=\"hl-s\">b(c)</span>)\r\n<span class=\"hl-k\">-</span> <span class=\"hl-a\">![a]</span>(<span class=\"hl-s\">/uploads/a</span>)"
+  },
+  {
+    "language": "md",
+    "source": "text https://example.com/............................................................x",
+    "html": "<p>text <a class=\"link-chip bookmark-chip\" href=\"https://example.com/............................................................x\" target=\"_blank\" rel=\"noopener noreferrer\" data-unfurl=\"https://example.com/............................................................x\"><span class=\"link-icon\" aria-hidden=\"true\">↗</span><span class=\"link-body\"><strong data-title>example.com/.......................................</strong></span></a></p>",
+    "text": "text https://example.com/............................................................x",
+    "highlighted": "text <span class=\"hl-s\">https://example.com/............................................................x</span>"
+  },
+  {
+    "language": "md",
+    "source": "text https://example.com/a.,!?:;",
+    "html": "<p>text <a class=\"link-chip bookmark-chip\" href=\"https://example.com/a\" target=\"_blank\" rel=\"noopener noreferrer\" data-unfurl=\"https://example.com/a\"><span class=\"link-icon\" aria-hidden=\"true\">↗</span><span class=\"link-body\"><strong data-title>example.com/a</strong></span></a>.,!?:;</p>",
+    "text": "text https://example.com/a.,!?:;",
+    "highlighted": "text <span class=\"hl-s\">https://example.com/a.,!?:</span>;"
+  },
+  {
+    "language": "md",
+    "source": "text https://example.com/a?x=1; end",
+    "html": "<p>text <a class=\"link-chip bookmark-chip\" href=\"https://example.com/a?x=1\" target=\"_blank\" rel=\"noopener noreferrer\" data-unfurl=\"https://example.com/a?x=1\"><span class=\"link-icon\" aria-hidden=\"true\">↗</span><span class=\"link-body\"><strong data-title>example.com/a</strong></span></a>; end</p>",
+    "text": "text https://example.com/a?x=1; end",
+    "highlighted": "text <span class=\"hl-s\">https://example.com/a?x=1</span>; end"
+  },
+  {
+    "language": "md",
+    "source": "text ![a](/uploads/a   \"b\")",
+    "html": "<p>text <img src=\"/uploads/a\" alt=\"a\" title=\"b\" loading=\"lazy\" referrerpolicy=\"no-referrer\" data-zoom tabindex=\"0\" role=\"button\" aria-label=\"a\"></p>",
+    "text": "text a",
+    "highlighted": "text <span class=\"hl-a\">![a]</span>(<span class=\"hl-s\">/uploads/a   &quot;b&quot;</span>)"
+  },
+  {
+    "language": "css",
+    "source": "a{x(;x(;",
+    "html": "<p>a{x(;x(;</p>",
+    "text": "a{x(;x(;",
+    "highlighted": "<span class=\"hl-g\">a</span>{<span class=\"hl-g\">x</span>(;<span class=\"hl-f\">x</span>(;"
+  },
+  {
+    "language": "css",
+    "source": "a{x:foo(bar);y::hover{z:v}}",
+    "html": "<p>a{x:foo(bar);y::hover{z:v}}</p>",
+    "text": "a{x:foo(bar);y::hover{z:v}}",
+    "highlighted": "<span class=\"hl-g\">a</span>{<span class=\"hl-a\">x</span>:<span class=\"hl-f\">foo</span>(bar);<span class=\"hl-g\">y</span><span class=\"hl-k\">::hover</span>{<span class=\"hl-a\">z</span>:v}}"
+  },
+  {
+    "language": "css",
+    "source": "a{color:red; background:url(\"http://a\");}",
+    "html": "<p>a{color:red; background:url(&quot;<a class=\"link-chip bookmark-chip\" href=\"http://a&quot;);}\" target=\"_blank\" rel=\"noopener noreferrer\" data-unfurl=\"http://a&quot;);}\"><span class=\"link-icon\" aria-hidden=\"true\">↗</span><span class=\"link-body\"><strong data-title>a&quot;);}</strong></span></a></p>",
+    "text": "a{color:red; background:url(\"http://a\");}",
+    "highlighted": "<span class=\"hl-g\">a</span>{<span class=\"hl-a\">color</span>:red; <span class=\"hl-a\">background</span>:<span class=\"hl-f\">url</span>(<span class=\"hl-s\">&quot;http://a&quot;</span>);}"
+  },
+  {
+    "language": "css",
+    "source": "a{// comment\r;x:1; y(;}",
+    "html": "<p>a{// comment ;x:1; y(;}</p>",
+    "text": "a{// comment ;x:1; y(;}",
+    "highlighted": "<span class=\"hl-g\">a</span>{<span class=\"hl-c\">// comment</span>\r;<span class=\"hl-a\">x</span>:<span class=\"hl-n\">1</span>; <span class=\"hl-g\">y</span>(;}"
+  },
+  {
+    "language": "css",
+    "source": "a{/*/x:one;/*/x:two;}",
+    "html": "<p>a{/<em>/x:one;/</em>/x:two;}</p>",
+    "text": "a{//x:one;//x:two;}",
+    "highlighted": "<span class=\"hl-g\">a</span>{<span class=\"hl-c\">/*/x:one;/*/</span><span class=\"hl-a\">x</span>:two;}"
+  },
+  {
+    "language": "css",
+    "source": "a{x:(a[)]);x\\:v}",
+    "html": "<p>a{x:(a[)]);x\\:v}</p>",
+    "text": "a{x:(a[)]);x\\:v}",
+    "highlighted": "<span class=\"hl-g\">a</span>{<span class=\"hl-a\">x</span>:(a[)]);<span class=\"hl-a\">x</span>\\:v}"
+  },
+  {
+    "language": "css",
+    "source": "a{\"\\\"\":v}",
+    "html": "<p>a{&quot;\\&quot;&quot;:v}</p>",
+    "text": "a{\"\\\"\":v}",
+    "highlighted": "<span class=\"hl-g\">a</span>{<span class=\"hl-s\">&quot;\\&quot;&quot;</span><span class=\"hl-k\">:v</span>}"
+  },
+  {
+    "language": "css",
+    "source": "a{x:(/*)*/y); a:hover {x:y;}}",
+    "html": "<p>a{x:(/<em>)</em>/y); a:hover {x:y;}}</p>",
+    "text": "a{x:(/)/y); a:hover {x:y;}}",
+    "highlighted": "<span class=\"hl-g\">a</span>{<span class=\"hl-a\">x</span>:(<span class=\"hl-c\">/*)*/</span>y); <span class=\"hl-g\">a</span><span class=\"hl-k\">:hover</span> {<span class=\"hl-a\">x</span>:y;}}"
+  },
+  {
+    "language": "css",
+    "source": "a{x::y:z;}",
+    "html": "<p>a{x::y:z;}</p>",
+    "text": "a{x::y:z;}",
+    "highlighted": "<span class=\"hl-g\">a</span>{<span class=\"hl-a\">x</span>::y:z;}"
+  },
+  {
+    "language": "css",
+    "source": "a{x:(a);}",
+    "html": "<p>a{x:(a);}</p>",
+    "text": "a{x:(a);}",
+    "highlighted": "<span class=\"hl-g\">a</span>{<span class=\"hl-a\">x</span>:(a);}"
+  },
+  {
+    "language": "css",
+    "source": "a{x:((;a:b}",
+    "html": "<p>a{x:((;a:b}</p>",
+    "text": "a{x:((;a:b}",
+    "highlighted": "<span class=\"hl-g\">a</span>{<span class=\"hl-a\">x</span>:((;<span class=\"hl-a\">a</span>:b}"
+  },
+  {
+    "language": "css",
+    "source": "a{/* comment\n*/x:y}",
+    "html": "<p>a{/<em> comment </em>/x:y}</p>",
+    "text": "a{/ comment /x:y}",
+    "highlighted": "<span class=\"hl-g\">a</span>{<span class=\"hl-c\">/* comment</span>\n<span class=\"hl-c\">*/</span><span class=\"hl-a\">x</span>:y}"
+  },
+  {
+    "language": "css",
+    "source": "a{x:(\"a\\\"b)\"); color:red}",
+    "html": "<p>a{x:(&quot;a\\&quot;b)&quot;); color:red}</p>",
+    "text": "a{x:(\"a\\\"b)\"); color:red}",
+    "highlighted": "<span class=\"hl-g\">a</span>{<span class=\"hl-a\">x</span>:(<span class=\"hl-s\">&quot;a\\&quot;b)&quot;</span>); <span class=\"hl-a\">color</span>:red}"
+  },
+  {
+    "language": "sh",
+    "source": "cat <<A <<-'B'\nx\nA\n\tb\n\tB\necho done\n",
+    "html": "<p>cat &lt;&lt;A &lt;&lt;-&#39;B&#39; x A \tb \tB echo done</p>",
+    "text": "cat <<A <<-'B' x A b B echo done",
+    "highlighted": "<span class=\"hl-f\">cat</span> &lt;&lt;<span class=\"hl-m\">A</span> &lt;&lt;-<span class=\"hl-m\">&#39;B&#39;</span>\n<span class=\"hl-s\">x</span>\n<span class=\"hl-m\">A</span>\n<span class=\"hl-s\">\tb</span>\n<span class=\"hl-m\">\tB</span>\n<span class=\"hl-f\">echo</span> <span class=\"hl-k\">done</span>\n"
+  },
+  {
+    "language": "sh",
+    "source": "cat <<A <<B\nx\nA\nmissing\n",
+    "html": "<p>cat &lt;&lt;A &lt;&lt;B x A missing</p>",
+    "text": "cat <<A <<B x A missing",
+    "highlighted": "<span class=\"hl-f\">cat</span> &lt;&lt;<span class=\"hl-m\">A</span> &lt;&lt;<span class=\"hl-m\">B</span>\n<span class=\"hl-s\">x</span>\n<span class=\"hl-m\">A</span>\n<span class=\"hl-s\">missing</span>\n"
+  },
+  {
+    "language": "sh",
+    "source": "cat <<A\nA\ncat <<B\nB\necho end",
+    "html": "<p>cat &lt;&lt;A A cat &lt;&lt;B B echo end</p>",
+    "text": "cat <<A A cat <<B B echo end",
+    "highlighted": "<span class=\"hl-f\">cat</span> &lt;&lt;<span class=\"hl-m\">A</span>\n<span class=\"hl-m\">A</span>\n<span class=\"hl-f\">cat</span> &lt;&lt;<span class=\"hl-m\">B</span>\n<span class=\"hl-m\">B</span>\n<span class=\"hl-f\">echo</span> end"
+  },
+  {
+    "language": "sh",
+    "source": "cat <<A <<B\r\nA\r\nB\r\n",
+    "html": "<p>cat &lt;&lt;A &lt;&lt;B A B</p>",
+    "text": "cat <<A <<B A B",
+    "highlighted": "<span class=\"hl-f\">cat</span> &lt;&lt;<span class=\"hl-m\">A</span> &lt;&lt;<span class=\"hl-m\">B</span>\r\n<span class=\"hl-m\">A</span>\r\n<span class=\"hl-m\">B</span>\r\n"
+  }
+]

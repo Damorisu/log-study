@@ -200,7 +200,7 @@ fn entities(text: &str) -> String {
     while let Some(i) = rest.find('&') {
         out.push_str(&rest[..i]);
         rest = &rest[i + 1..];
-        if let Some(end) = rest.find(';').filter(|&n| n <= 12) {
+        if let Some(end) = rest.as_bytes().iter().take(13).position(|&b| b == b';') {
             let name = &rest[..end];
             let ch = match name {
                 "amp" => Some('&'),
@@ -615,6 +615,18 @@ mod tests {
             }
         }
     }
+    #[test]
+    fn entity_scan_is_bounded_for_unterminated_ampersands() {
+        let input = "&".repeat(MAX_BODY);
+        assert_eq!(entities(&input), input);
+        assert_eq!(
+            entities("&abcdefghijkl; &amp; &#x1f600; &한글;"),
+            "&abcdefghijkl; & 😀 &한글;"
+        );
+        assert_eq!(entities("&#00000000065;"), "A");
+        assert_eq!(entities("&#000000000065;"), "&#000000000065;");
+    }
+
     #[test]
     fn github_urls() {
         for (path, kind) in [

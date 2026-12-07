@@ -15,7 +15,10 @@ use std::{
 
 use axum::{
     Router,
+    extract::{Request, State},
     http::{HeaderValue, header},
+    middleware::{self, Next},
+    response::Response,
 };
 use sqlx::{PgPool, postgres::PgPoolOptions};
 use tower_http::{
@@ -74,25 +77,16 @@ async fn main() {
 
     // /api 밖의 경로는 정적 파일, 없으면 index.html(SPA 라우팅)로 보낸다.
     let spa = ServeDir::new(&web_dir).fallback(ServeFile::new(web_dir.join("index.html")));
-    let uploads = ServeDir::new(env::var("UPLOAD_DIR").unwrap_or_else(|_| "data/uploads".into()));
-    let uploads = axum::routing::get_service(uploads)
-        .layer::<_, std::convert::Infallible>(SetResponseHeaderLayer::overriding(
-            header::X_CONTENT_TYPE_OPTIONS,
-            HeaderValue::from_static("nosniff"),
-        ))
-        .layer::<_, std::convert::Infallible>(SetResponseHeaderLayer::overriding(
-            header::CONTENT_SECURITY_POLICY,
-            HeaderValue::from_static("default-src 'none'; img-src 'self'; sandbox"),
-        ))
-        .layer::<_, std::convert::Infallible>(SetResponseHeaderLayer::overriding(
-            header::CACHE_CONTROL,
-            HeaderValue::from_static("public, max-age=31536000, immutable"),
-        ));
+    let uploads = uploads_service(env::var("UPLOAD_DIR").unwrap_or_else(|_| "data/uploads".into()));
     let app = Router::new()
         .nest_service("/uploads", uploads)
         .nest("/api", api::router())
         .fallback_service(spa)
         .layer(CompressionLayer::new())
+        .layer(middleware::from_fn_with_state(
+            state.secure_cookies,
+            security_headers,
+        ))
         .with_state(state);
 
     let addr = SocketAddr::from(([127, 0, 0, 1], port));
@@ -108,7 +102,65 @@ async fn main() {
         .expect("서버 오류");
 }
 
-/// 운영진 계정이 없으면 ADMIN_PASSWORD로 만들고, 미설정 시 기본값 admin을 쓴다.
+fn uploads_service(dir: impl AsRef<std::path::Path>) -> axum::routing::MethodRouter {
+    axum::routing::get_service(ServeDir::new(dir))
+        .layer::<_, std::convert::Infallible>(SetResponseHeaderLayer::overriding(
+            header::X_CONTENT_TYPE_OPTIONS,
+            HeaderValue::from_static("nosniff"),
+        ))
+        .layer::<_, std::convert::Infallible>(SetResponseHeaderLayer::overriding(
+            header::CONTENT_SECURITY_POLICY,
+            HeaderValue::from_static("default-src 'none'; img-src 'self'; sandbox"),
+        ))
+        .layer::<_, std::convert::Infallible>(SetResponseHeaderLayer::overriding(
+            header::CACHE_CONTROL,
+            HeaderValue::from_static("public, max-age=31536000, immutable"),
+        ))
+}
+
+const CSP: &str = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' https:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
+
+async fn security_headers(State(secure): State<bool>, req: Request, next: Next) -> Response {
+    let mut response = next.run(req).await;
+    let headers = response.headers_mut();
+    headers
+        .entry(header::CONTENT_SECURITY_POLICY)
+        .or_insert(HeaderValue::from_static(CSP));
+    headers.insert(
+        header::X_CONTENT_TYPE_OPTIONS,
+        HeaderValue::from_static("nosniff"),
+    );
+    headers.insert(
+        header::REFERRER_POLICY,
+        HeaderValue::from_static("strict-origin-when-cross-origin"),
+    );
+    headers.insert(header::X_FRAME_OPTIONS, HeaderValue::from_static("DENY"));
+    if secure {
+        headers.insert(
+            header::STRICT_TRANSPORT_SECURITY,
+            HeaderValue::from_static("max-age=31536000"),
+        );
+    }
+    response
+}
+
+fn admin_creation_password(
+    exists: bool,
+    secure: bool,
+    configured: Option<&str>,
+) -> Result<Option<&str>, &'static str> {
+    if exists {
+        return Ok(None);
+    }
+    let password = configured.unwrap_or("admin");
+    if secure && password == "admin" {
+        return Err(
+            "COOKIE_SECURE=1에서 admin 계정을 생성하려면 기본값(admin)이 아닌 ADMIN_PASSWORD를 설정해야 합니다",
+        );
+    }
+    Ok(Some(password))
+}
+
 async fn ensure_admin(db: &PgPool) {
     let exists: bool = sqlx::query_scalar(
         "SELECT EXISTS (SELECT 1 FROM members WHERE login_id = 'admin' AND role = 'admin')",
@@ -116,8 +168,14 @@ async fn ensure_admin(db: &PgPool) {
     .fetch_one(db)
     .await
     .expect("운영진 조회 실패");
-    if !exists {
-        let password = env::var("ADMIN_PASSWORD").unwrap_or_else(|_| "admin".into());
+    let configured = env::var("ADMIN_PASSWORD").ok();
+    let password = admin_creation_password(
+        exists,
+        env::var("COOKIE_SECURE").as_deref() == Ok("1"),
+        configured.as_deref(),
+    )
+    .unwrap_or_else(|reason| panic!("log-study: {reason}"));
+    if let Some(password) = password {
         assert!(
             !password.is_empty() && password.len() <= 72 && !password.contains('\0'),
             "ADMIN_PASSWORD는 72바이트 이하이며 NUL을 포함할 수 없습니다"
@@ -127,7 +185,7 @@ async fn ensure_admin(db: &PgPool) {
          VALUES ('admin', crypt($1, gen_salt('bf', 10)), '운영진', NULL, 'admin')
          ON CONFLICT (login_id) DO NOTHING",
         )
-        .bind(&password)
+        .bind(password)
         .execute(db)
         .await
         .expect("운영진 계정 만들기 실패");
@@ -169,4 +227,115 @@ async fn seed_if_empty(db: &PgPool) {
         .await
         .expect("시드 실행 실패");
     println!("log-study: 예시 데이터를 넣었습니다");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn admin_creation_requires_nondefault_password_only_in_production() {
+        for password in [None, Some("admin")] {
+            assert_eq!(
+                admin_creation_password(false, false, password),
+                Ok(Some("admin"))
+            );
+            assert!(admin_creation_password(false, true, password).is_err());
+        }
+        for secure in [false, true] {
+            assert_eq!(
+                admin_creation_password(false, secure, Some("strong-password")),
+                Ok(Some("strong-password"))
+            );
+            for password in [None, Some("admin"), Some("strong-password")] {
+                assert_eq!(admin_creation_password(true, secure, password), Ok(None));
+            }
+        }
+    }
+
+    async fn request(
+        mut app: impl axum::ServiceExt<Request, Response = Response, Error = std::convert::Infallible>,
+        path: &str,
+    ) -> Response {
+        app.call(
+            Request::builder()
+                .uri(path)
+                .body(axum::body::Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap()
+    }
+
+    #[tokio::test]
+    async fn headers_cover_success_errors_and_preserve_upload_sandbox() {
+        let dir = env::temp_dir().join(format!(
+            "log-study-headers-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        std::fs::create_dir(&dir).unwrap();
+        std::fs::write(dir.join("image.png"), b"image").unwrap();
+        for secure in [false, true] {
+            let app = Router::new()
+                .route(
+                    "/status/{status}",
+                    axum::routing::get(
+                        |axum::extract::Path(status): axum::extract::Path<u16>| async move {
+                            axum::http::StatusCode::from_u16(status).unwrap()
+                        },
+                    ),
+                )
+                .nest_service("/uploads", uploads_service(&dir))
+                .layer(middleware::from_fn_with_state(secure, security_headers));
+            let mut cases: Vec<_> = [200, 400, 403, 404, 413, 500]
+                .into_iter()
+                .map(|status| (format!("/status/{status}"), status, false))
+                .collect();
+            cases.extend([
+                ("/missing".into(), 404, false),
+                ("/uploads/image.png".into(), 200, true),
+                ("/uploads/missing.png".into(), 404, true),
+            ]);
+            for (path, status, upload) in cases {
+                let response = request(app.clone(), &path).await;
+                assert_eq!(response.status().as_u16(), status);
+                let headers = response.headers();
+                assert_eq!(headers[header::X_CONTENT_TYPE_OPTIONS], "nosniff");
+                assert_eq!(headers[header::X_FRAME_OPTIONS], "DENY");
+                assert_eq!(
+                    headers[header::REFERRER_POLICY],
+                    "strict-origin-when-cross-origin"
+                );
+                assert_eq!(
+                    headers.contains_key(header::STRICT_TRANSPORT_SECURITY),
+                    secure
+                );
+                if secure {
+                    assert_eq!(
+                        headers[header::STRICT_TRANSPORT_SECURITY],
+                        "max-age=31536000"
+                    );
+                }
+                assert_eq!(
+                    headers[header::CONTENT_SECURITY_POLICY],
+                    if upload {
+                        "default-src 'none'; img-src 'self'; sandbox"
+                    } else {
+                        CSP
+                    }
+                );
+                if upload {
+                    assert_eq!(
+                        headers[header::CACHE_CONTROL],
+                        "public, max-age=31536000, immutable"
+                    );
+                }
+            }
+        }
+        std::fs::remove_dir_all(dir).unwrap();
+    }
 }

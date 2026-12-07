@@ -119,7 +119,7 @@ export function mountEditors(root) {
       const before = ta.value.slice(0, ta.selectionStart);
       ta.classList.toggle(
         'md-code-input',
-        (before.match(/^\s*```/gm) || []).length % 2 === 1
+        (before.match(/^[^\S\r\n\u2028\u2029]*```/gm) || []).length % 2 === 1
       );
     }
     function resize() {
@@ -416,31 +416,27 @@ export function mountEditors(root) {
     });
     ta.addEventListener('input', () => {
       const next = ta.value;
-      let a = 0;
-      while (a < previous.length && a < next.length && previous[a] === next[a])
-        a++;
-      let oldEnd = previous.length,
-        newEnd = next.length;
-      while (
-        oldEnd > a &&
-        newEnd > a &&
-        previous[oldEnd - 1] === next[newEnd - 1]
-      ) {
-        oldEnd--;
-        newEnd--;
+      if (pending.size) {
+        let a = 0, oldEnd = previous.length, newEnd = next.length;
+        if (changeRange) {
+          a = changeRange.start;
+          oldEnd = changeRange.end;
+          newEnd = oldEnd + next.length - previous.length;
+        } else {
+          while (a < previous.length && a < next.length && previous[a] === next[a]) a++;
+          while (oldEnd > a && newEnd > a && previous[oldEnd - 1] === next[newEnd - 1]) {
+            oldEnd--;
+            newEnd--;
+          }
+        }
+        for (const p of pending) {
+          if (oldEnd <= p.start) {
+            p.start += newEnd - oldEnd;
+            p.end += newEnd - oldEnd;
+          } else if (a < p.end) pending.delete(p);
+        }
       }
-      if (changeRange) {
-        a = changeRange.start;
-        oldEnd = changeRange.end;
-        newEnd = oldEnd + next.length - previous.length;
-        changeRange = null;
-      }
-      for (const p of pending) {
-        if (oldEnd <= p.start) {
-          p.start += newEnd - oldEnd;
-          p.end += newEnd - oldEnd;
-        } else if (a < p.end) pending.delete(p);
-      }
+      changeRange = null;
       previous = next;
       dismissed = null;
       codeFont();
@@ -546,7 +542,7 @@ export function mountEditors(root) {
       const lineEnd = ta.value.indexOf('\n', start),
         line = ta.value.slice(lineStart, lineEnd < 0 ? undefined : lineEnd);
       const inCode =
-        (ta.value.slice(0, lineStart).match(/^\s*```/gm) || []).length % 2 ===
+        (ta.value.slice(0, lineStart).match(/^[^\S\r\n\u2028\u2029]*```/gm) || []).length % 2 ===
         1;
       const match = line.match(
         /^(\s*)(?:([-+*]) (\[[ xX]\] )?|(\d+)\. |(>) ?)(.*)$/

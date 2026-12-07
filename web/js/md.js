@@ -1,6 +1,5 @@
-import { highlight, langLabel } from './highlight.js';
-export { escapeHTML } from './highlight.js';
-import { escapeHTML } from './highlight.js';
+import { escapeHTML, highlight, langLabel } from './highlight.js';
+export { escapeHTML };
 const safeURL = (s) =>
   /^(https?:\/\/|\/(?!\/)|#)/i.test(s) && !/[\\\s\u0000-\u001f\u007f]/.test(s);
 const safeImage = (s) => safeURL(s) && /^(https:\/\/|\/uploads\/)/i.test(s);
@@ -100,24 +99,87 @@ function imageHTML(alt, src, title) {
       )}">`
     : escapeHTML(alt);
 }
+function replaceLinks(text, kind, save) {
+  const image = kind === 'image',
+    plain = kind === 'plain';
+  const pattern = image
+    ? /!\[([^\[\]]*)\]\(/g
+    : plain
+    ? /!?\[([^\[\]]+)\]\(/g
+    : /\[([^\[\]]+)\]\(/g;
+  let match = pattern.exec(text);
+  if (!match) return text;
+  const ends = new Uint32Array(text.length + 1);
+  ends[text.length] = text.length;
+  let delimiter = text.length;
+  for (let i = text.length - 1; i >= 0; i--) {
+    const c = text[i],
+      space = !plain && /\s/.test(c);
+    if (c === ')' || space) ends[i] = i;
+    else if (!image && !plain && c === '(')
+      ends[i] = text[delimiter] === ')' ? ends[delimiter + 1] : i;
+    else ends[i] = ends[i + 1];
+    if (c === '(' || c === ')' || space) delimiter = i;
+  }
+  const out = [];
+  let from = 0,
+    boundary = -1,
+    titleEnd = -1,
+    title,
+    quoteEnd = 0;
+  do {
+    const start = pattern.lastIndex,
+      urlEnd = ends[start];
+    if (!plain && start === urlEnd) continue;
+    let end = text[urlEnd] === ')' ? urlEnd + 1 : -1;
+    if (image && end === -1) {
+      if (boundary !== urlEnd) {
+        boundary = urlEnd;
+        titleEnd = -1;
+        let opening = urlEnd;
+        while (opening < text.length && /\s/.test(text[opening])) opening++;
+        if (text[opening] === '"') {
+          if (quoteEnd <= opening) {
+            quoteEnd = text.indexOf('"', opening + 1);
+            if (quoteEnd === -1) quoteEnd = text.length;
+          }
+          if (text[quoteEnd + 1] === ')') {
+            title = text.slice(opening + 1, quoteEnd);
+            titleEnd = quoteEnd + 2;
+          }
+        }
+      }
+      end = titleEnd;
+    }
+    if (end === -1) continue;
+    const label = match[1],
+      url = text.slice(start, urlEnd);
+    out.push(
+      text.slice(from, match.index),
+      plain ? label : save(image
+        ? imageHTML(label, url, end === urlEnd + 1 ? undefined : title)
+        : link(url, label, label === url))
+    );
+    from = pattern.lastIndex = end;
+  } while ((match = pattern.exec(text)));
+  out.push(text.slice(from));
+  return out.join('');
+}
 function inline(text) {
   const tokens = [];
   const save = (html) => `\u0000${tokens.push(html) - 1}\u0000`;
   let s = text
     .replace(/\u0000/g, '')
     .replace(/`([^`]+)`/g, (_, v) => save(`<code>${escapeHTML(v)}</code>`));
-  s = s.replace(
-    /!\[([^\[\]]*)\]\(([^\s)]+)(?:\s+"([^"]*)")?\)/g,
-    (_, a, u, t) => save(imageHTML(a, u, t))
-  );
+  s = replaceLinks(s, 'image', save);
   s = s.replace(/\[\[([^\[\]]+)\]\]/g, (_, k) =>
     save(`<kbd>${escapeHTML(k)}</kbd>`)
   );
-  s = s.replace(/\[([^\[\]]+)\]\(((?:[^()\s]|\([^()\s]*\))+)\)/g, (_, l, u) =>
-    save(link(u, l, l === u))
-  );
+  s = replaceLinks(s, 'link', save);
   s = s.replace(/https?:\/\/[^\s<>\u0000]+/g, (raw) => {
-    const u = raw.replace(/[.,!?:;]+$/, '');
+    let end = raw.length;
+    while (end > 0 && /[.,!?:;]/.test(raw[end - 1])) end--;
+    const u = raw.slice(0, end);
     return save(link(u, u, true)) + raw.slice(u.length);
   });
   s = escapeHTML(s)
@@ -260,7 +322,7 @@ export function md(src, depth = 0) {
         `<tr>${headers
           .map(
             (_, n) =>
-              `<${tag} style="text-align:${align[n] || 'left'}">${inline(
+              `<${tag} class="align-${align[n] || 'left'}">${inline(
                 values[n] || ''
               )}</${tag}>`
           )
@@ -318,10 +380,12 @@ export function md(src, depth = 0) {
   return out.join('\n');
 }
 export function plain(src, max = 140) {
-  const s = String(src)
-    .replace(/```[\s\S]*?(```|$)/g, ' ')
-    .replace(/`([^`]*)`/g, '$1')
-    .replace(/!?\[([^\[\]]+)\]\([^)]*\)/g, '$1')
+  const s = replaceLinks(
+    String(src)
+      .replace(/```[\s\S]*?(```|$)/g, ' ')
+      .replace(/`([^`]*)`/g, '$1'),
+    'plain'
+  )
     .replace(/^\s*(#{1,6}|>|[-*+]|\d+[.)])\s+/gm, '')
     .replace(/[*_~]{1,2}([^*_~]+)[*_~]{1,2}/g, '$1')
     .replace(/\s+/g, ' ')

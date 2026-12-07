@@ -1087,8 +1087,8 @@ function scanShell(src) {
       i++;
       cmdPos = true;
       assignVal = false;
-      while (heredocs.length && i < len) {
-        const hd = heredocs.shift();
+      for (const hd of heredocs) {
+        if (i >= len) break;
         const bodyStart = i;
         let found = false;
         while (i < len) {
@@ -1108,6 +1108,7 @@ function scanShell(src) {
         }
         if (!found && len > bodyStart) emit.token('hl-s', bodyStart, len);
       }
+      heredocs.length = 0;
       continue;
     }
 
@@ -1991,50 +1992,42 @@ function scanHTML(src) {
 
 const isCssIdent = (c) => isAlpha(c) || isDigit(c) || c === 45 || c === 95;
 
-function peekCssIsDecl(src, start) {
+function cssDeclarationModes(src) {
   const len = src.length;
-  let j = start;
-  let paren = 0;
-  let sawColon = false;
-  while (j < len) {
-    const c = src.charCodeAt(j);
-    if (c === 47 && src.charCodeAt(j + 1) === 42) {
-      const end = src.indexOf('*/', j + 2);
-      j = end === -1 ? len : end + 2;
-      continue;
-    }
-    if (c === 47 && src.charCodeAt(j + 1) === 47 && (j === 0 || src.charCodeAt(j - 1) !== 58)) {
-      while (j < len && src.charCodeAt(j) !== 10) j++;
-      continue;
-    }
-    if (c === 34 || c === 39) {
-      j = scanQuoted(src, j, c, false, false);
-      continue;
-    }
-    if (c === 40) {
-      paren++;
-      j++;
-      continue;
-    }
-    if (c === 41) {
-      if (paren > 0) paren--;
-      j++;
-      continue;
-    }
-    if (paren === 0) {
-      if (c === 123) return false;
-      if (c === 59 || c === 125) return sawColon;
-      if (c === 58) {
-        if (src.charCodeAt(j + 1) === 58) {
-          j += 2;
-          continue;
-        }
-        sawColon = true;
-      }
-    }
-    j++;
+  const modes = new Uint8Array(len + 1), closes = new Uint32Array(len + 1);
+  closes[len] = len;
+  let lineEnd = len, blockNext = len, blockAfter = len;
+  let singleNext = len, singleAfter = len, doubleNext = len, doubleAfter = len;
+  for (let i = len - 1; i >= 0; i--) {
+    const c = src.charCodeAt(i), following = src.charCodeAt(i + 1);
+    const block = c === 47 && following === 42;
+    const line = c === 47 && following === 47 && (i === 0 || src.charCodeAt(i - 1) !== 58);
+    const doubleColon = c === 58 && following === 58;
+    let next = i + 1;
+    if (block) next = blockAfter;
+    else if (line) next = lineEnd;
+    else if (c === 34) next = doubleNext;
+    else if (c === 39) next = singleNext;
+    else if (c === 40) next = closes[i + 1] < len ? closes[i + 1] + 1 : len;
+    else if (doubleColon) next = i + 2;
+    closes[i] = c === 41 ? i : closes[next];
+    modes[i] = block || line || c === 34 || c === 39 || c === 40 || doubleColon
+      ? modes[next]
+      : c === 123 ? 2
+      : c === 59 || c === 125 ? 0
+      : c === 58 && modes[next] !== 2 ? 1 : modes[next];
+    const newline = c === 10 || c === 13;
+    const single = c === 92 ? singleAfter : c === 39 ? i + 1 : newline ? i : singleNext;
+    const double = c === 92 ? doubleAfter : c === 34 ? i + 1 : newline ? i : doubleNext;
+    singleAfter = singleNext;
+    singleNext = single;
+    doubleAfter = doubleNext;
+    doubleNext = double;
+    blockAfter = blockNext;
+    if (c === 42 && following === 47) blockNext = i + 2;
+    if (c === 10) lineEnd = i;
   }
-  return sawColon;
+  return modes;
 }
 
 function scanCssNumber(src, i) {
@@ -2063,6 +2056,7 @@ function scanCSS(src) {
   let inAttr = false;
   let stmtStart = true;
   let mode = 'sel';
+  let declarationModes = null;
 
   while (i < len) {
     const c = src.charCodeAt(i);
@@ -2094,7 +2088,8 @@ function scanCSS(src) {
 
     if (stmtStart) {
       stmtStart = false;
-      mode = depth > 0 && peekCssIsDecl(src, i) ? 'prop' : 'sel';
+      if (depth > 0 && !declarationModes) declarationModes = cssDeclarationModes(src);
+      mode = depth > 0 && declarationModes[i] === 1 ? 'prop' : 'sel';
     }
 
     if (c === 123) {
@@ -2283,8 +2278,38 @@ function hasCharInRange(src, ch, from, end) {
   return false;
 }
 
+function indexMdParens(src, start, end) {
+  const closes = new Map(), stack = [];
+  for (let p = start; p < end; p++) {
+    const c = src.charCodeAt(p);
+    if (c === 92) p++;
+    else if (c === 40) stack.push(p);
+    else if (c === 41 && stack.length) closes.set(stack.pop(), p);
+  }
+  return closes;
+}
+
+function indexMdTicks(src, start, end) {
+  const runs = new Map();
+  let p = start;
+  while (p < end) {
+    if (src.charCodeAt(p) !== 96) {
+      p++;
+      continue;
+    }
+    let q = p + 1;
+    while (q < end && src.charCodeAt(q) === 96) q++;
+    const length = q - p;
+    if (!runs.has(length)) runs.set(length, { ends: [], next: 0 });
+    runs.get(length).ends.push(q);
+    p = q;
+  }
+  return runs;
+}
+
 function scanMdInline(src, start, end, emit, state) {
-  let failTicks = null;
+  let tickRuns = null;
+  let parens = null;
   let failBold = false;
   let failStrike = false;
   let failStar = false;
@@ -2311,29 +2336,16 @@ function scanMdInline(src, start, end, emit, state) {
       let q = p;
       while (q < end && src.charCodeAt(q) === 96) q++;
       const ticks = q - p;
-      if (!failTicks || !failTicks.has(ticks)) {
-        let k = q;
-        let found = -1;
-        while (k < end) {
-          if (src.charCodeAt(k) === 96) {
-            let t = k;
-            while (t < end && src.charCodeAt(t) === 96) t++;
-            if (t - k === ticks) {
-              found = t;
-              break;
-            }
-            k = t;
-          } else {
-            k++;
-          }
-        }
-        if (found !== -1) {
+      if (!tickRuns) tickRuns = indexMdTicks(src, start, end);
+      const run = tickRuns.get(ticks);
+      if (run) {
+        while (run.next < run.ends.length && run.ends[run.next] <= q) run.next++;
+        if (run.next < run.ends.length) {
+          const found = run.ends[run.next++];
           emit.token('hl-s', p, found);
           p = found;
           continue;
         }
-        if (!failTicks) failTicks = new Set();
-        failTicks.add(ticks);
       }
       p = q;
       continue;
@@ -2351,19 +2363,9 @@ function scanMdInline(src, start, end, emit, state) {
         j++;
       }
       if (j + 1 < end && src.charCodeAt(j) === 93 && src.charCodeAt(j + 1) === 40) {
-        let u = j + 2;
-        let depth = 1;
-        while (u < end && depth > 0) {
-          const ch = src.charCodeAt(u);
-          if (ch === 92) {
-            u = Math.min(u + 2, end);
-            continue;
-          }
-          if (ch === 40) depth++;
-          else if (ch === 41) depth--;
-          if (depth > 0) u++;
-        }
-        if (depth === 0 && u < end) {
+        if (!parens) parens = indexMdParens(src, start, end);
+        const u = parens.get(j + 1);
+        if (u !== undefined) {
           emit.token('hl-a', p, j + 1);
           if (u > j + 2) emit.token('hl-s', j + 2, u);
           p = u + 1;

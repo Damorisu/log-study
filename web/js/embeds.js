@@ -1,16 +1,4 @@
-const languageColors = {
-  JavaScript: '#f1e05a',
-  TypeScript: '#3178c6',
-  Python: '#3572A5',
-  Rust: '#dea584',
-  Go: '#00ADD8',
-  Java: '#b07219',
-  C: '#555555',
-  'C++': '#f34b7d',
-  Ruby: '#701516',
-  Swift: '#F05138',
-  Kotlin: '#A97BFF',
-};
+const languages = ['JavaScript', 'TypeScript', 'Python', 'Rust', 'Go', 'Java', 'C', 'C++', 'Ruby', 'Swift', 'Kotlin'];
 const count = (value) =>
   Number(value) >= 1000
     ? `${(Number(value) / 1000).toFixed(1).replace(/\.0$/, '')}k`
@@ -68,8 +56,7 @@ function fill(el, data) {
       );
       if (gh.language) {
         const dot = document.createElement('span');
-        dot.className = 'github-language-dot';
-        dot.style.backgroundColor = languageColors[gh.language] || '#8b949e';
+        dot.className = `github-language-dot language-${languages.indexOf(gh.language)}`;
         el.querySelector('.link-meta')?.prepend(dot);
       }
     } else if (['issue', 'pull'].includes(gh.type)) {
@@ -115,7 +102,7 @@ async function copy(button) {
   } catch {
     const area = document.createElement('textarea');
     area.value = value;
-    area.style.cssText = 'position:fixed;left:-9999px';
+    area.className = 'clipboard-fallback';
     document.body.append(area);
     area.select();
     let done = false;
@@ -123,8 +110,7 @@ async function copy(button) {
       done = document.execCommand('copy');
     } catch {}
     if (!done) {
-      area.style.cssText =
-        'position:fixed;left:10%;top:40%;width:80%;z-index:9999';
+      area.classList.add('is-visible');
       area.setAttribute('aria-label', '복사할 명령 또는 코드');
       area.focus();
       area.select();
