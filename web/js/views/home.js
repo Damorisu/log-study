@@ -62,7 +62,7 @@ function chronicle({ this_year: thisYear, cohorts }) {
     ${cohorts.map((c, i) => html`<div class="chrono-card" style="${pos(known[i])}">
       <p class="chrono-cohort">${c.cohort}기</p>
       <dl class="chrono-stats">
-        <div><dt>${c.assigned ? '회원' : '지금 3학년'}</dt><dd>${c.members}</dd></div>
+        ${c.assigned ? html`<div><dt>회원</dt><dd>${c.members}</dd></div>` : ''}
         <div><dt>풀이 로그</dt><dd>${c.logs}</dd></div>
         <div><dt>해결</dt><dd>${c.solved}</dd></div>
       </dl>
