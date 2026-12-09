@@ -40,10 +40,13 @@
 - **공지**: 읽기는 누구나 할 수 있다. 작성·수정·삭제와 상단 고정(`pinned`)은 운영진만 할 수 있다.
 - **챌린지 내기 · 도전 신청**: 로그인한 회원 누구나 분야(`algorithm`, `web`, `systems`, `security`, `data`, `etc`), 난이도(1~5), 태그(최대 6개), 한 줄 요약, Markdown 본문(미리보기 포함)으로 챌린지를 낼 수 있다. 낸 사람은 처음부터 도전자로 등록된다. 수정은 작성자와 운영진이 하며, 삭제는 다른 회원의 풀이 로그가 없을 때만 가능하다. 누구나 자유롭게 도전 신청·취소를 할 수 있고, 상세 화면에 도전하는 사람 목록과 오래된 순 로그 계보가 표시된다.
 - **풀이 로그**: 챌린지 하나에 속하며 상태를 `진행 중(doing)`, `해결(solved)`, `막힘(stuck)` 중 하나로 남긴다. 로그를 쓰면 해당 챌린지에 자동으로 도전 신청된다. 본문은 Markdown(시도한 것 / 막힌 곳 / 다음에 할 것 틀)으로 작성한다. 수정은 쓴 사람 본인만 가능하고, 삭제는 본인과 운영진이 할 수 있다. 상세 화면에서 같은 챌린지에 남은 다른 로그도 함께 본다.
-- **프로필**: 회원별 페이지에서 소개, GitHub, 웹사이트, 도전 중인 챌린지(내 로그 수·해결 여부 포함), 남긴 로그를 본다. 본인은 이름·소개·링크·비밀번호를 바꿀 수 있고, 기수를 받기 전이라면 학년도 수정할 수 있다.
+- **프로필**: 회원별 페이지에서 소개, GitHub, 웹사이트, 낸 챌린지(도전한 사람·해결한 사람 수 포함), 도전 중인 챌린지(내 로그 수·해결 여부 포함, 자기가 낸 챌린지는 제외), 남긴 로그를 본다. 본인은 이름·소개·링크·비밀번호를 바꿀 수 있고, 기수를 받기 전이라면 학년도 수정할 수 있다.
 - **기수 연대기**: 이미 기수를 받은 기수와 다음에 받을 기수 하나까지의 로그 수·해결 수를 홈 화면 그래프로 보여 주고, 기수를 받은 뒤에는 회원 수도 함께 보여 준다. 첫 기수가 붙기 전에는 1기만 표시한다.
-- **수상**: 조회는 누구나 할 수 있고, 추가·고치기·지우기는 운영진만 할 수 있다. 홈의 기수 연대기 옆 패널에 최근 수상을 보여 주며, `/awards`에서 연도별 목록을, 회원 프로필에서 받은 상을 표시한다.
+- **수상**: 조회는 누구나 할 수 있고, 추가·고치기·지우기는 운영진만 할 수 있다. 홈의 기수 연대기 옆 패널에 최근 수상과 전체 보기 링크를 보여 주고 운영진에게는 항목마다 고치기 링크를 붙이며, `/awards`에서 연도별 목록을, 회원 프로필에서 받은 상을 표시한다.
 - **댓글 · 답글**: 공지·챌린지·풀이 로그 상세 화면 아래에 Markdown 댓글(최대 5,000자)과 답글을 남긴다. 수정은 작성자 본인만, 삭제는 본인과 운영진이 할 수 있다. 답글은 3단계까지 들여쓰고, 그보다 깊은 답글은 3단계에 평탄하게 배치하며 대상 댓글 링크를 붙인다. 답글이 없는 댓글은 바로 삭제하고 빈 삭제 부모도 함께 정리하며, 답글이 남은 댓글은 본문을 비우고 `삭제된 댓글입니다.`로 표시해 계층을 유지한다.
+- **계정 메뉴**: 로그인하면 머리글의 이름을 눌러 내 프로필, 프로필 고치기, 로그아웃으로 간다. 운영진 메뉴에는 비밀번호 찾기 요청과 대기 건수가 함께 보인다.
+- **비밀번호 찾기**: 비밀번호는 bcrypt 해시로만 저장하므로 원래 비밀번호는 누구도 볼 수 없다. 로그인 화면의 `비밀번호를 잊었나요?`에서 ID와 메모를 보내면 6자리 확인 코드가 나오고, 운영진은 요청 목록의 코드와 본인이 알려 준 코드가 같을 때 승인한다. 승인되면 요청한 기기에서 24시간 안에 새 비밀번호를 정하고 바로 로그인하며, 다른 기기의 세션은 모두 끊긴다. 요청은 3일 뒤 만료되고, 회원당 시간당 3번까지 보낼 수 있으며, 운영진 계정은 대상이 아니다.
+- **디스코드 알림**: `DISCORD_WEBHOOK_URL`이 설정되어 있으면 새 챌린지를 낼 때 디스코드 채널에 제목(사이트 링크), 요약, 분야, 난이도, 태그, 낸 사람을 카드로 보낸다. 전송은 저장 뒤 따로 하므로 실패해도 글쓰기에 영향이 없고, 멘션은 막으며, 서버 로그에 웹훅 주소를 남기지 않는다.
 - **이미지 · GIF 업로드**: 편집기에서 클립보드 붙여넣기, 파일 끌어놓기, 파일 선택으로 이미지를 올린다. PNG·JPEG·GIF·WebP를 지원하며 파일당 최대 10 MiB, 회원당 시간당 60개까지 올릴 수 있다. 서버는 파일 헤더로 형식과 크기를 검사해 sha256 이름으로 저장하고, 본문 이미지는 클릭해 확대해 본다.
 - **편집기**: 도구 막대, `/` 명령 메뉴, 단축키(`Cmd/Ctrl+B` 굵게, `I` 기울임, `Shift+X` 취소선, `E` 인라인 코드, `K` 링크), 작성·미리보기·나란히 보기 탭을 제공한다. 선택 영역에 URL을 붙여넣으면 링크로 감싸며, 코드 블록과 목록에서는 `Tab` 들여쓰기와 `Enter` 자동 이어쓰기를 지원한다.
 - **링크 카드**: 단독 줄에 적힌 `http(s)` 주소는 미리보기 카드로, 문장 안의 자동 링크와 GitHub 링크는 줄 안 칩으로 표시한다. GitHub 주소(저장소·이슈·PR·커밋·파일·사용자)는 GitHub 카드로, 일반 웹 페이지는 Open Graph와 `<title>`·파비콘을 읽어 북마크 카드로 채운다.
@@ -129,7 +132,7 @@ flowchart LR
   upserve --> storage
 ```
 
-세션 토큰은 `pgcrypto`로 만든 32바이트 난수(64자리 16진수)이며, 원문은 `sid` 쿠키(`HttpOnly`, `SameSite=Lax`, 30일)에만 두고 DB에는 sha256 해시만 저장한다. `GET`·`HEAD`·`OPTIONS` 외의 `/api` 요청은 `x-log-study` 헤더가 없으면 차단한다. 로그인 실패는 ID별로 10분에 8회까지 제한하며, 없는 ID에도 동일한 bcrypt 연산을 수행해 ID 존재 여부를 숨긴다. 업로드 파일은 헤더로 형식·크기를 검사해 `UPLOAD_DIR`에 sha256 이름으로 저장하고 `/uploads`에서 `nosniff`·`sandbox` CSP 헤더로 제공한다. `/api/unfurl`은 리다이렉트마다 DNS와 공인 IP를 검사해 내부망 요청을 막고 결과를 `link_previews`에 캐시한다.
+세션 토큰은 `pgcrypto`로 만든 32바이트 난수(64자리 16진수)이며, 원문은 `sid` 쿠키(`HttpOnly`, `SameSite=Lax`, 30일)에만 두고 DB에는 sha256 해시만 저장한다. `GET`·`HEAD`·`OPTIONS` 외의 `/api` 요청은 `x-log-study` 헤더가 없으면 차단한다. 로그인 실패는 ID별로 10분에 8회까지 제한하며, 없는 ID에도 동일한 bcrypt 연산을 수행해 ID 존재 여부를 숨긴다. 업로드 파일은 헤더로 형식·크기를 검사해 `UPLOAD_DIR`에 sha256 이름으로 저장하고 `/uploads`에서 `nosniff`·`sandbox` CSP 헤더로 제공한다. 비밀번호 찾기 토큰도 원문은 요청한 브라우저에만 두고 DB에는 sha256 해시만 저장한다. `/api/unfurl`은 리다이렉트마다 DNS와 공인 IP를 검사해 내부망 요청을 막고 결과를 `link_previews`에 캐시한다.
 
 ### 요청 흐름: 풀이 로그 쓰기
 
@@ -155,7 +158,7 @@ sequenceDiagram
 
 ## ER 다이어그램
 
-`migrations/0001_init.sql` ~ `0004_awards.sql` 기준 핵심 컬럼과 관계다.
+`migrations/0001_init.sql` ~ `0005_password_resets.sql` 기준 핵심 컬럼과 관계다.
 
 ```mermaid
 erDiagram
@@ -248,6 +251,16 @@ erDiagram
     integer position
   }
 
+  password_resets {
+    bigserial id PK
+    bigint member_id FK
+    bytea token_hash UK "sha256"
+    text code "확인 코드 6자리"
+    text status "pending / approved / rejected / done / canceled"
+    bigint decided_by FK
+    timestamptz expires_at
+  }
+
   members ||--o{ sessions : "세션"
   members ||--o{ notices : "작성"
   members ||--o{ challenges : "출제"
@@ -264,6 +277,7 @@ erDiagram
   members |o--o{ awards : "등록"
   awards ||--o{ award_members : "수상자"
   members ||--o{ award_members : "수상"
+  members ||--o{ password_resets : "비밀번호 찾기"
 ```
 
 ## 디자인 원칙
@@ -301,6 +315,8 @@ LOG_STUDY_SEED=1 cargo run
 | `LOG_STUDY_SEED` | 미설정 | `1`이면 회원이 없을 때 `seeds/seed.sql` 실행 |
 | `FIRST_COHORT_YEAR` | `2027` | 1기 기수를 받는 기준 연도 |
 | `COOKIE_SECURE` | 미설정 | `1`이면 세션 쿠키에 `Secure` 속성 추가 (HTTPS 환경) |
+| `DISCORD_WEBHOOK_URL` | 미설정 | 설정 시 새 챌린지를 디스코드 웹훅으로 알림 (`https://discord.com/api/webhooks/…` 형식만 받음) |
+| `SITE_URL` | 미설정 | 디스코드 알림의 챌린지 링크 앞부분 (예: `https://example.com`) |
 
 ### 테스트와 린트
 
@@ -329,8 +345,9 @@ src/
   main.rs          서버 시작, 환경 변수, 마이그레이션·시드, 정적 파일·업로드·SPA 폴백
   auth.rs          세션 쿠키, CSRF 미들웨어, 로그인 실패 제한
   standing.rs      학년·기수 계산 (서울 시각 기준)
-  api/             JSON API (account, members, notices, challenges, logs, chronicle, awards, comments, uploads, unfurl)
-migrations/        PostgreSQL 스키마 (0001_init.sql ~ 0004_awards.sql)
+  discord.rs       새 챌린지 디스코드 웹훅 알림
+  api/             JSON API (account, recovery, members, notices, challenges, logs, chronicle, awards, comments, uploads, unfurl)
+migrations/        PostgreSQL 스키마 (0001_init.sql ~ 0005_password_resets.sql)
 seeds/             개발용 예시 데이터 (seed.sql)
 web/               빌드 없는 바닐라 ES 모듈 SPA (index.html, js/app.js, js/views/)
 tests/             프론트엔드 Markdown 테스트 (md.test.mjs)

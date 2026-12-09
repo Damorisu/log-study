@@ -52,6 +52,7 @@ if [ ! -f /etc/log-study.env ]; then
     echo "ADMIN_PASSWORD=$(cat /root/log-study-admin-password)"
   } > /etc/log-study.env)
 fi
+grep -q '^SITE_URL=' /etc/log-study.env || echo "SITE_URL=https://$DOMAIN" >> /etc/log-study.env
 
 cat > /etc/systemd/system/log-study.service <<'EOF'
 [Unit]

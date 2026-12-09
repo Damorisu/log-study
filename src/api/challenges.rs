@@ -12,6 +12,7 @@ use super::{Id, LogItem, text};
 use crate::{
     AppState,
     auth::{Auth, Viewer},
+    discord::NewChallenge,
     error::{ApiResult, AppError, bad},
 };
 
@@ -211,17 +212,18 @@ async fn create(
 ) -> ApiResult<Id> {
     let v = validate(input)?;
     let mut tx = s.db.begin().await?;
-    let id: i64 = sqlx::query_scalar(
+    let (id, created_at): (i64, String) = sqlx::query_as(concat!(
         "INSERT INTO challenges (author_id, title, summary, body, category, difficulty, tags)
-         VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id",
-    )
+         VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id, ",
+        iso!("created_at")
+    ))
     .bind(user.id)
-    .bind(v.title)
-    .bind(v.summary)
+    .bind(&v.title)
+    .bind(&v.summary)
     .bind(v.body)
-    .bind(v.category)
+    .bind(&v.category)
     .bind(v.difficulty)
-    .bind(v.tags)
+    .bind(&v.tags)
     .fetch_one(&mut *tx)
     .await?;
     // 낸 사람도 처음부터 도전자로 둔다.
@@ -231,6 +233,19 @@ async fn create(
         .execute(&mut *tx)
         .await?;
     tx.commit().await?;
+    if let Some(hook) = &s.discord {
+        hook.announce(NewChallenge {
+            id,
+            title: v.title,
+            summary: v.summary,
+            category: v.category,
+            difficulty: v.difficulty,
+            tags: v.tags,
+            author: user.display_name,
+            author_login: user.login_id,
+            created_at,
+        });
+    }
     Ok(Json(Id { id }))
 }
 

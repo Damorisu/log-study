@@ -2,7 +2,7 @@
 // 화면은 views/ 아래 기능별 파일이 routes로 내보낸다. 새 기능은 파일 하나와 아래 import 한 줄이면 된다.
 import { hydrate } from './embeds.js';
 import { Redirect, setNavigator } from './nav.js';
-import { loadSession, onSessionChange } from './session.js';
+import { loadSession, logout as logoutSession, onSessionChange } from './session.js';
 import { html, prefersReducedMotion, standing, toString } from './ui.js';
 import * as account from './views/account.js';
 import * as awards from './views/awards.js';
@@ -11,8 +11,9 @@ import { failure, notFound } from './views/common.js';
 import * as home from './views/home.js';
 import * as logs from './views/logs.js';
 import * as notices from './views/notices.js';
+import * as recovery from './views/recovery.js';
 
-const ROUTES = [home, notices, challenges, logs, awards, account].flatMap((m) => m.routes);
+const ROUTES = [home, notices, challenges, logs, awards, account, recovery].flatMap((m) => m.routes);
 
 const main = document.getElementById('view');
 const cursor = document.querySelector('.nav-cursor');
@@ -40,15 +41,69 @@ function markNav(section) {
   cursor.hidden = !active;
 }
 
-/** 머리글 오른쪽: 로그인 전에는 로그인, 뒤에는 내 이름(프로필로) */
 function renderAccount(me) {
+  const alerts = me?.pending_resets ?? 0;
+  const badge = alerts ? html`<span class="account-alert">${alerts}</span>` : '';
   accountSlot.innerHTML = toString(me
-    ? html`<a class="account-me" href="/members/${me.login_id}">${standing(me.standing)}<span class="account-name">${me.display_name}</span></a>`
+    ? html`<button class="account-me" type="button" aria-expanded="false" aria-controls="account-menu" aria-label="${me.display_name} 계정 메뉴${alerts ? `, 확인할 요청 ${alerts}건` : ''}">
+        ${standing(me.standing)}<span class="account-name">${me.display_name}</span>${badge}<span class="account-caret" aria-hidden="true"></span>
+      </button>
+      <div class="account-menu" id="account-menu" hidden>
+        <a href="/members/${me.login_id}">내 프로필</a>
+        <a href="/settings">프로필 고치기</a>
+        ${me.role === 'admin' ? html`<a href="/admin/password-resets">비밀번호 찾기 요청${badge}</a>` : ''}
+        <button type="button" data-logout>로그아웃</button>
+      </div>`
     : html`<a class="account-login" href="/login">로그인</a>`);
 }
 
+function setAccountMenu(open, { focus = false } = {}) {
+  const button = accountSlot.querySelector('.account-me');
+  const menu = accountSlot.querySelector('.account-menu');
+  if (!button || !menu) return;
+  button.setAttribute('aria-expanded', String(open));
+  menu.hidden = !open;
+  if (open && focus) menu.querySelector('a, button')?.focus();
+  if (!open && focus) button.focus();
+}
+
+accountSlot.addEventListener('click', async (e) => {
+  if (e.target.closest('.account-me')) {
+    const open = accountSlot.querySelector('.account-menu')?.hidden ?? false;
+    setAccountMenu(open, { focus: open && e.detail === 0 });
+    return;
+  }
+  if (e.target.closest('.account-menu a')) {
+    setAccountMenu(false, { focus: true });
+    return;
+  }
+  const logout = e.target.closest('[data-logout]');
+  if (!logout) return;
+  logout.disabled = true;
+  try {
+    await logoutSession();
+    navigate('/', { replace: true });
+  } catch (err) {
+    logout.disabled = false;
+    logout.textContent = err.message;
+  }
+});
+document.addEventListener('click', (e) => {
+  if (!accountSlot.contains(e.target)) setAccountMenu(false);
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && accountSlot.querySelector('.account-menu:not([hidden])')) {
+    e.preventDefault();
+    setAccountMenu(false, { focus: true });
+  }
+});
+accountSlot.addEventListener('focusout', (e) => {
+  if (e.relatedTarget && !accountSlot.contains(e.relatedTarget)) setAccountMenu(false);
+});
+
 async function route(href, { scroll = true, focus = false } = {}) {
   const token = ++state.token;
+  setAccountMenu(false);
   const url = new URL(href, location.origin);
   const { view, params } = match(url.pathname);
   main.setAttribute('aria-busy', 'true');

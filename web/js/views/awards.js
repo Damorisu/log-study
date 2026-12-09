@@ -32,9 +32,10 @@ export function awardsPanel(items) {
           <p class="award-title">${a.title}</p>
           <p class="award-event">${a.event}${outbound(a)}</p>
           ${a.team || a.members.length ? html`<p class="award-who">${a.team ? html`<span class="award-team">${a.team}</span>` : ''}${members(a.members)}</p>` : ''}
+          ${a.can_edit ? html`<a class="award-edit" href="/awards/${a.id}/edit" aria-label="${a.title} 고치기">고치기</a>` : ''}
         </li>`)}</ol>`
       : html`<p class="awards-empty">아직 없습니다.</p>`}
-    ${items.length > limit ? html`<a class="awards-more" href="/awards">전체 보기</a>` : ''}
+    ${items.length ? html`<a class="awards-more" href="/awards">${items.length > limit ? `전체 ${items.length}건 보기` : '전체 보기'}</a>` : ''}
   </div>`;
 }
 
@@ -87,12 +88,12 @@ async function adminOnly() {
   if (!isAdmin()) throw new Redirect('/awards');
 }
 
-const today = () => new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10);
+const seoulDay = (offset = 0) => new Date(Date.now() + 9 * 3600_000 + offset * 86_400_000).toISOString().slice(0, 10);
 
 const form = (a) => html`<form class="form" method="post">
   ${field({ label: '수상명', name: 'title', value: a?.title ?? '', attrs: 'required maxlength="80" placeholder="대상"' })}
   ${field({ label: '대회·행사', name: 'event', value: a?.event ?? '', attrs: 'required maxlength="120"' })}
-  ${field({ label: '날짜', name: 'awarded_on', type: 'date', value: a?.awarded_on ?? today(), attrs: `required min="2000-01-01" max="${today()}"` })}
+  ${field({ label: '날짜', name: 'awarded_on', type: 'date', value: a?.awarded_on ?? seoulDay(), attrs: `required min="2000-01-01" max="${seoulDay(1)}"` })}
   ${field({ label: '받은 회원 ID', name: 'members', value: a?.members.map((m) => m.login_id).join(', ') ?? '', hint: '쉼표로 구분합니다.', attrs: 'autocomplete="off" spellcheck="false"' })}
   ${field({ label: '팀 이름', name: 'team', value: a?.team ?? '', attrs: 'maxlength="60"' })}
   ${field({ label: '링크', name: 'link', type: 'url', value: a?.link ?? '', attrs: 'maxlength="300" placeholder="https://"' })}

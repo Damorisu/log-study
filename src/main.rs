@@ -1,5 +1,6 @@
 mod api;
 mod auth;
+mod discord;
 mod error;
 mod rate_limit;
 mod standing;
@@ -36,6 +37,7 @@ pub struct AppState {
     pub unfurl_rates: Arc<Mutex<HashMap<i64, (u32, Instant)>>>,
     /// 로그인 실패 횟수: ID별 (횟수, 첫 실패 시각)
     pub login_failures: Arc<Mutex<HashMap<String, (u32, Instant)>>>,
+    pub discord: Option<Arc<discord::Webhook>>,
 }
 
 #[tokio::main]
@@ -73,6 +75,7 @@ async fn main() {
         secure_cookies: env::var("COOKIE_SECURE").as_deref() == Ok("1"),
         login_failures: Arc::default(),
         unfurl_rates: Arc::default(),
+        discord: discord::Webhook::from_env(),
     };
 
     // /api 밖의 경로는 정적 파일, 없으면 index.html(SPA 라우팅)로 보낸다.

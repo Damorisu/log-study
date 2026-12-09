@@ -14,7 +14,7 @@ use axum::{
     response::Response,
 };
 use serde::Serialize;
-use sqlx::{FromRow, PgPool};
+use sqlx::{FromRow, PgConnection, PgPool};
 
 use crate::{AppState, error::AppError};
 
@@ -98,12 +98,12 @@ impl FromRequestParts<AppState> for Auth {
 }
 
 /// 새 세션을 만들고 쿠키에 넣을 토큰을 돌려준다. 만료된 세션도 이때 치운다.
-pub async fn start_session(db: &PgPool, member_id: i64) -> Result<String, sqlx::Error> {
+pub async fn start_session(conn: &mut PgConnection, member_id: i64) -> Result<String, sqlx::Error> {
     sqlx::query("DELETE FROM sessions WHERE expires_at < now()")
-        .execute(db)
+        .execute(&mut *conn)
         .await?;
     let token: String = sqlx::query_scalar("SELECT encode(gen_random_bytes(32), 'hex')")
-        .fetch_one(db)
+        .fetch_one(&mut *conn)
         .await?;
     sqlx::query(
         "INSERT INTO sessions (token_hash, member_id, expires_at)
@@ -112,7 +112,7 @@ pub async fn start_session(db: &PgPool, member_id: i64) -> Result<String, sqlx::
     .bind(&token)
     .bind(member_id)
     .bind(SESSION_DAYS)
-    .execute(db)
+    .execute(&mut *conn)
     .await?;
     Ok(token)
 }
@@ -192,6 +192,7 @@ mod tests {
             secure_cookies: false,
             unfurl_rates: Default::default(),
             login_failures: Default::default(),
+            discord: None,
         };
         std::thread::scope(|scope| {
             let handles: Vec<_> = (0..32)

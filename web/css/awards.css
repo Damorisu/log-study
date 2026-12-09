@@ -30,16 +30,19 @@
 .award-date { display: block; color: #9a9a9a; font: 500 12px/1.2 var(--mono); letter-spacing: 0.04em; }
 .award-title { margin-top: 8px; font-size: 22px; font-weight: 700; line-height: 1.2; letter-spacing: -0.02em; }
 .award-event { margin-top: 4px; color: #d6d6d6; font-size: 15px; }
-.award-link { display: inline-block; margin-left: 6px; color: var(--cobalt-on-dark); text-decoration: none; }
+.award-link { display: inline-block; margin-left: 2px; padding: 4px 6px; color: var(--cobalt-on-dark); text-decoration: none; }
 .award-who { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 10px; font-size: 13px; }
 .award-team { padding: 0 6px; line-height: 20px; box-shadow: inset 0 0 0 1px #555; }
 .award-members { display: contents; }
-.award-members a { display: inline-flex; align-items: center; gap: 5px; color: inherit; text-decoration: none; }
+.award-members a { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; color: inherit; text-decoration: none; }
 .award-members a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .awards-panel .standing { background: rgba(255, 255, 255, 0.16); color: var(--paper); }
 .awards-panel .standing-staff { background: var(--cobalt); }
 .awards-empty { padding: 28px 0 8px; color: #8a8a8a; }
-.awards-more { display: block; margin-top: 14px; color: var(--paper); font-size: 14px; }
+.awards-more { display: inline-flex; align-items: center; min-height: 40px; margin-top: 6px; color: var(--paper); font-size: 14px; text-underline-offset: 4px; }
+.award-edit { position: absolute; right: 0; top: 12px; display: inline-flex; align-items: center; min-height: 32px; padding: 0 4px; color: #a9a9a9; font-size: 13px; text-underline-offset: 3px; }
+.award-edit:hover { color: var(--paper); }
+.award:has(.award-edit) .award-date { padding-right: 56px; }
 
 .award-year { margin-top: 48px; }
 .award-year h2 {

@@ -32,7 +32,7 @@ const login = {
       ${field({ label: 'ID', name: 'login_id', attrs: 'required autocomplete="username" autocapitalize="none" spellcheck="false"' })}
       ${field({ label: '비밀번호', name: 'password', type: 'password', attrs: 'required autocomplete="current-password"' })}
       ${formStatus()}
-      <div class="form-actions"><button class="btn" type="submit">로그인</button></div>
+      <div class="form-actions"><button class="btn" type="submit">로그인</button><a class="auth-forgot" href="/password-reset">비밀번호를 잊었나요?</a></div>
     </form>
     <p class="auth-switch">처음이면 <a href="/signup${next !== '/' ? `?next=${encodeURIComponent(next)}` : ''}">가입하기</a></p>
   </div>`,
@@ -93,14 +93,24 @@ const profile = {
       <time datetime="${a.awarded_on}">${a.awarded_on.slice(0, 7).replace('-', '.')}</time><strong>${a.title}</strong><span>${a.event}</span>
     </li>`)}</ul>` : ''}
     <div class="split profile-body">
-      <section aria-labelledby="joined-h">
-        <header class="section-head row"><h2 id="joined-h">도전 중인 챌린지</h2></header>
-        ${p.challenges.length ? html`<ul class="joined-list">${p.challenges.map((c) => html`<li><a href="/challenges/${c.id}">
-          <span class="joined-mark">${c.solved ? glyph('solved') : glyph('doing')}</span>
-          <span class="joined-title">${c.title}</span>
-          <span class="joined-meta">${categoryName(c.category)} ${difficulty(c.difficulty)} <span>로그 ${c.my_logs}</span></span>
-        </a></li>`)}</ul>` : html`<p class="empty">${p.is_me ? html`아직 없습니다. <a href="/challenges">챌린지를 골라 도전해 보세요.</a>` : '아직 없습니다.'}</p>`}
-      </section>
+      <div class="profile-col">
+        ${p.authored.length || p.is_me ? html`<section aria-labelledby="authored-h">
+          <header class="section-head row"><h2 id="authored-h">낸 챌린지 <span class="count">${p.authored.length}</span></h2></header>
+          ${p.authored.length ? html`<ul class="joined-list">${p.authored.map((c) => html`<li><a href="/challenges/${c.id}">
+            <span class="joined-mark joined-own" aria-hidden="true"></span>
+            <span class="joined-title">${c.title}</span>
+            <span class="joined-meta">${categoryName(c.category)} ${difficulty(c.difficulty)} <span>도전 ${c.participant_count}명</span><span>해결 ${c.solved_count}명</span></span>
+          </a></li>`)}</ul>` : html`<p class="empty">아직 없습니다. <a href="/challenges/new">첫 챌린지를 내 보세요.</a></p>`}
+        </section>` : ''}
+        <section aria-labelledby="joined-h">
+          <header class="section-head row"><h2 id="joined-h">도전 중인 챌린지 <span class="count">${p.challenges.length}</span></h2></header>
+          ${p.challenges.length ? html`<ul class="joined-list">${p.challenges.map((c) => html`<li><a href="/challenges/${c.id}">
+            <span class="joined-mark">${c.solved ? glyph('solved') : glyph('doing')}</span>
+            <span class="joined-title">${c.title}</span>
+            <span class="joined-meta">${categoryName(c.category)} ${difficulty(c.difficulty)} <span>로그 ${c.my_logs}</span></span>
+          </a></li>`)}</ul>` : html`<p class="empty">${p.is_me ? html`아직 없습니다. <a href="/challenges">챌린지를 골라 도전해 보세요.</a>` : '아직 없습니다.'}</p>`}
+        </section>
+      </div>
       <section aria-labelledby="logs-h">
         <header class="section-head row"><h2 id="logs-h">남긴 풀이 로그</h2></header>
         ${p.logs.length ? html`<ul class="log-list">${p.logs.map(logRow)}</ul>` : html`<p class="empty">아직 없습니다.</p>`}
@@ -134,9 +144,6 @@ const settings = {
       ${formStatus()}
       <div class="form-actions"><button class="btn" type="submit">비밀번호 바꾸기</button></div>
     </form>
-
-    <h2 class="form-section">로그아웃</h2>
-    <p><button class="btn btn-ghost" type="button" data-logout>이 기기에서 로그아웃</button></p>
   </div>`,
   mount(root, me) {
     bindForm(root.querySelector('[data-form="profile"]'), async (d) => {
@@ -151,10 +158,6 @@ const settings = {
       await send('PUT', '/me/password', { current: d.get('current'), new: d.get('new') });
       pwForm.reset();
       pwForm.querySelector('.form-status').textContent = '비밀번호를 바꿨습니다.';
-    });
-    root.querySelector('[data-logout]').addEventListener('click', async () => {
-      await session.logout();
-      go('/', { replace: true });
     });
   },
 };

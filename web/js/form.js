@@ -71,7 +71,7 @@ export function bindForm(form, onSubmit) {
 }
 
 /** 확인을 받고 실행하는 버튼(지우기 등) */
-export function bindConfirm(button, message, action) {
+export function bindConfirm(button, message, action, okLabel = '지우기') {
   let pending = false;
   button?.addEventListener('click', () => {
     if (pending) return;
@@ -81,7 +81,7 @@ export function bindConfirm(button, message, action) {
       <p class="confirm-error" role="alert"></p>
       <div class="confirm-actions">
         <button type="button" class="btn btn-ghost btn-small" data-cancel>취소</button>
-        <button type="button" class="btn btn-small" data-ok>지우기</button>
+        <button type="button" class="btn btn-small" data-ok>${okLabel}</button>
       </div>`);
     dialog.setAttribute('aria-label', message);
     document.body.append(dialog);

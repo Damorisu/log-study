@@ -27,7 +27,7 @@ pub fn router() -> Router<AppState> {
         .route("/me/password", put(change_password))
 }
 
-fn login_id(raw: &str) -> Result<String, AppError> {
+pub(super) fn login_id(raw: &str) -> Result<String, AppError> {
     let id = raw.trim().to_ascii_lowercase();
     let ok = (3..=20).contains(&id.len())
         && id
@@ -40,7 +40,7 @@ fn login_id(raw: &str) -> Result<String, AppError> {
     }
 }
 
-fn password(raw: &str) -> Result<&str, AppError> {
+pub(super) fn password(raw: &str) -> Result<&str, AppError> {
     // bcrypt는 72바이트까지만 쓴다.
     if raw.chars().count() >= 8 && raw.len() <= 72 && !raw.contains('\0') {
         Ok(raw)
@@ -87,7 +87,7 @@ async fn signup(
         }
         _ => e.into(),
     })?;
-    let token = auth::start_session(&s.db, user.id).await?;
+    let token = auth::start_session(&mut *s.db.acquire().await?, user.id).await?;
     Ok((
         [(SET_COOKIE, auth::session_cookie(&token, s.secure_cookies))],
         Json(user),
@@ -140,7 +140,7 @@ async fn login(
     .bind(member_id)
     .fetch_one(&s.db)
     .await?;
-    let token = auth::start_session(&s.db, member_id).await?;
+    let token = auth::start_session(&mut *s.db.acquire().await?, member_id).await?;
     Ok((
         [(SET_COOKIE, auth::session_cookie(&token, s.secure_cookies))],
         Json(user),
@@ -172,6 +172,9 @@ struct Me {
     website: String,
     #[serde(rename = "standing", serialize_with = "crate::standing::serialize")]
     graduation_year: Option<i32>,
+    #[sqlx(skip)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pending_resets: Option<i64>,
 }
 
 macro_rules! me_columns {
@@ -184,7 +187,7 @@ async fn me(State(s): State<AppState>, Viewer(user): Viewer) -> ApiResult<Option
     let Some(user) = user else {
         return Ok(Json(None));
     };
-    let me = sqlx::query_as(concat!(
+    let mut me: Me = sqlx::query_as(concat!(
         "SELECT ",
         me_columns!(),
         " FROM members WHERE id = $1"
@@ -192,6 +195,9 @@ async fn me(State(s): State<AppState>, Viewer(user): Viewer) -> ApiResult<Option
     .bind(user.id)
     .fetch_one(&s.db)
     .await?;
+    if user.is_admin() {
+        me.pending_resets = Some(super::recovery::pending_count(&s.db).await?);
+    }
     Ok(Json(Some(me)))
 }
 
@@ -279,6 +285,13 @@ async fn change_password(
     .bind(token)
     .execute(&mut *tx)
     .await?;
+    sqlx::query(
+        "UPDATE password_resets SET status = 'canceled'
+         WHERE member_id = $1 AND status IN ('pending', 'approved')",
+    )
+    .bind(user.id)
+    .execute(&mut *tx)
+    .await?;
     tx.commit().await?;
     Ok(Json(serde_json::json!({ "ok": true })))
 }
@@ -322,6 +335,7 @@ mod tests {
             secure_cookies: false,
             unfurl_rates: Default::default(),
             login_failures: Default::default(),
+            discord: None,
         };
         let user = User {
             id: 1,

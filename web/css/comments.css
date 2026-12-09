@@ -46,18 +46,18 @@
 /* ── 댓글 구역 ────────────────────────────────── */
 .comments {
   margin-top: clamp(48px, 6vw, 72px);
-  padding-top: 28px;
-  border-top: var(--stem) solid var(--ink);
+  padding-top: 24px;
+  border-top: 2px solid var(--ink);
 }
 .comments-head {
-  margin-bottom: 16px;
+  margin-bottom: 8px;
 }
 .comments-head h2 {
   font-size: 22px;
   font-weight: 700;
 }
 
-/* ── 트리: 답글 묶음 왼쪽에 로고 l 기둥 같은 굵은 세로선 ─ */
+/* ── 트리: 답글 묶음 왼쪽에 가는 세로선 ─ */
 .comment-list,
 .comment-children {
   list-style: none;
@@ -69,44 +69,35 @@
 }
 .comment-children {
   position: relative;
-  padding-left: 24px;
+  margin: 0 0 8px 16px;
+  padding-left: 18px;
 }
 .comment-children::before {
   content: '';
   position: absolute;
-  left: 4px;
-  top: 8px;
-  bottom: 10px;
-  width: var(--stem);
-  background: var(--ink);
+  left: 0;
+  top: 0;
+  bottom: 12px;
+  width: 2px;
+  background: var(--rule);
 }
-.comment-children[data-depth='2']::before {
-  left: 5px;
-  width: 4px;
-  background: var(--ink);
-}
-.comment-children[data-depth='3']::before {
-  left: 5px;
-  width: 4px;
-  background: var(--graphite);
-}
-.comment-children > .comment-item + .comment-item {
-  border-top: 1px solid var(--rule);
+.comment-children .comment-children {
+  margin-left: 12px;
 }
 
 /* ── 댓글 하나 ────────────────────────────────── */
 .comment {
-  padding: 16px 12px 14px;
+  padding: 18px 4px 10px;
 }
 .comment-children .comment {
-  padding: 12px 10px;
+  padding: 12px 4px 6px;
 }
 .comment.is-deleted {
-  padding-block: 12px;
+  padding-block: 14px;
 }
 .comment.is-highlight {
   background: #e9eaff;
-  box-shadow: inset 4px 0 0 var(--cobalt);
+  box-shadow: inset 3px 0 0 var(--cobalt);
 }
 @media (prefers-reduced-motion: no-preference) {
   .comment.is-highlight {
@@ -114,16 +105,16 @@
   }
 }
 @keyframes comment-flash {
-  0% { background: #d6daff; box-shadow: inset 4px 0 0 var(--cobalt); }
-  25% { background: #e9eaff; box-shadow: inset 4px 0 0 var(--cobalt); }
-  100% { background: transparent; box-shadow: inset 4px 0 0 transparent; }
+  0% { background: #d6daff; box-shadow: inset 3px 0 0 var(--cobalt); }
+  25% { background: #e9eaff; box-shadow: inset 3px 0 0 var(--cobalt); }
+  100% { background: transparent; box-shadow: inset 3px 0 0 transparent; }
 }
 
 .comment-head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 12px;
+  gap: 4px 10px;
   font-size: 14px;
 }
 .comment-head .byline {
@@ -145,6 +136,26 @@
   font-size: 12px;
   color: var(--graphite);
 }
+.comment-edited::before {
+  content: '';
+  display: inline-block;
+  width: 3px;
+  height: 3px;
+  margin: 0 8px 0 0;
+  vertical-align: 0.25em;
+  background: var(--rule);
+}
+
+.comment-icon {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: square;
+  stroke-linejoin: miter;
+}
 
 .comment-reply-to {
   margin: 6px 0 0;
@@ -152,12 +163,18 @@
   font-weight: 500;
 }
 .comment-reply-to a {
-  color: var(--cobalt);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--graphite);
   text-decoration: none;
 }
+.comment-reply-to .comment-icon {
+  width: 12px;
+  height: 12px;
+}
 .comment-reply-to a:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  color: var(--cobalt);
 }
 
 .comment-body.prose {
@@ -196,36 +213,38 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0 14px;
-  margin-top: 4px;
+  gap: 0 4px;
+  margin: 6px 0 0 -8px;
+}
+.comment-own {
+  display: inline-flex;
+  gap: 4px;
+  margin-left: auto;
 }
 .comment-act {
-  min-width: 32px;
-  min-height: 32px;
-  padding: 2px 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 8px;
   border: 0;
   background: none;
   color: var(--graphite);
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
-  text-decoration: none;
 }
-.comment-act:hover {
+.comment-act:hover,
+.comment-act:focus-visible {
+  background: var(--mist);
   color: var(--ink);
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }
 .comment-act[aria-expanded='true'] {
   color: var(--cobalt);
 }
-.comment-act.link-danger {
-  text-decoration: none;
-}
-.comment-act.link-danger:hover {
+.comment-act.is-danger:hover,
+.comment-act.is-danger:focus-visible {
   color: #c4002b;
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }
 
 /* ── 새 댓글·답글·고치기 폼 ────────────────────── */
@@ -277,16 +296,16 @@
 
 .comment-reply-slot:not(:empty) {
   position: relative;
-  margin: 2px 0 12px;
-  padding: 10px 0 4px 24px;
+  margin: 2px 0 14px 16px;
+  padding: 10px 0 4px 18px;
 }
 .comment-reply-slot:not(:empty)::before {
   content: '';
   position: absolute;
-  left: 4px;
+  left: 0;
   top: 10px;
   bottom: 4px;
-  width: var(--stem);
+  width: 2px;
   background: var(--cobalt);
 }
 .comment-edit-slot:not(:empty) {
@@ -294,23 +313,17 @@
 }
 
 @media (max-width: 600px) {
-  .comment-children {
-    padding-left: 16px;
-  }
-  .comment-children::before {
-    left: 2px;
-    width: 4px;
-  }
-  .comment-children[data-depth='2']::before,
-  .comment-children[data-depth='3']::before {
-    left: 2px;
-    width: 3px;
-  }
+  .comment-children,
   .comment-reply-slot:not(:empty) {
-    padding-left: 16px;
+    margin-left: 6px;
+    padding-left: 12px;
   }
-  .comment-reply-slot:not(:empty)::before {
-    left: 2px;
-    width: 4px;
+  .comment-children .comment-children {
+    margin-left: 4px;
+  }
+}
+@media (pointer: coarse) {
+  .comment-form .md-editor textarea {
+    font-size: 16px;
   }
 }

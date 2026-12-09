@@ -33,6 +33,7 @@ mod comments;
 mod logs;
 mod members;
 mod notices;
+mod recovery;
 mod unfurl;
 mod uploads;
 
@@ -52,6 +53,7 @@ pub fn router() -> Router<AppState> {
         .merge(unfurl::router())
         .merge(comments::router())
         .merge(account::router())
+        .merge(recovery::router())
         .merge(awards::router())
         .merge(members::router())
         .merge(notices::router())
