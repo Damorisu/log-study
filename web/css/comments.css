@@ -314,18 +314,32 @@
 }
 
 .comment-reply-slot:not(:empty) {
+  --branch: 22px;
   position: relative;
-  margin: 2px 0 14px 13px;
-  padding: 10px 0 4px 22px;
+  margin: 0 0 14px 13px;
+  padding: 10px 0 4px var(--branch);
 }
-.comment-reply-slot:not(:empty)::before {
+.comment-reply-slot:not(:empty):has(+ .comment-children) {
+  margin-bottom: 0;
+  padding-bottom: 14px;
+  background: linear-gradient(var(--rule), var(--rule)) 0 0 / 2px 100% no-repeat;
+}
+.comment-reply-slot:not(:empty)::before,
+.comment-reply-slot:not(:empty)::after {
   content: '';
   position: absolute;
   left: 0;
-  top: 10px;
-  bottom: 4px;
-  width: 2px;
   background: var(--cobalt);
+}
+.comment-reply-slot:not(:empty)::before {
+  top: -10px;
+  height: 39px;
+  width: 2px;
+}
+.comment-reply-slot:not(:empty)::after {
+  top: 27px;
+  width: calc(var(--branch) - 6px);
+  height: 2px;
 }
 .comment-edit-slot:not(:empty) {
   margin-top: 10px;
@@ -337,8 +351,8 @@
     margin-left: 8px;
   }
   .comment-reply-slot:not(:empty) {
+    --branch: 16px;
     margin-left: 8px;
-    padding-left: 16px;
   }
 }
 @media (pointer: coarse) {
