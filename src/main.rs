@@ -79,7 +79,13 @@ async fn main() {
     };
 
     // /api 밖의 경로는 정적 파일, 없으면 index.html(SPA 라우팅)로 보낸다.
-    let spa = ServeDir::new(&web_dir).fallback(ServeFile::new(web_dir.join("index.html")));
+    let spa: axum::routing::MethodRouter = axum::routing::get_service(
+        ServeDir::new(&web_dir).fallback(ServeFile::new(web_dir.join("index.html"))),
+    )
+    .layer::<_, std::convert::Infallible>(SetResponseHeaderLayer::if_not_present(
+        header::CACHE_CONTROL,
+        HeaderValue::from_static("no-cache"),
+    ));
     let uploads = uploads_service(env::var("UPLOAD_DIR").unwrap_or_else(|_| "data/uploads".into()));
     let app = Router::new()
         .nest_service("/uploads", uploads)
