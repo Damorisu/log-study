@@ -8,24 +8,24 @@ mod standing;
 use std::{
     collections::HashMap,
     env,
+    hash::{DefaultHasher, Hash, Hasher},
     net::SocketAddr,
-    path::PathBuf,
+    path::{Path, PathBuf},
     sync::{Arc, Mutex},
     time::Instant,
 };
 
 use axum::{
     Router,
-    extract::{Request, State},
-    http::{HeaderValue, header},
+    extract::{OriginalUri, Request, State},
+    handler::HandlerWithoutStateExt,
+    http::{HeaderValue, StatusCode, header},
     middleware::{self, Next},
-    response::Response,
+    response::{IntoResponse, Response},
 };
 use sqlx::{PgPool, postgres::PgPoolOptions};
 use tower_http::{
-    compression::CompressionLayer,
-    services::{ServeDir, ServeFile},
-    set_header::SetResponseHeaderLayer,
+    compression::CompressionLayer, services::ServeDir, set_header::SetResponseHeaderLayer,
 };
 
 #[derive(Clone)]
@@ -35,6 +35,7 @@ pub struct AppState {
     pub secure_cookies: bool,
     /// 회원별 링크 미리보기 요청 횟수.
     pub unfurl_rates: Arc<Mutex<HashMap<i64, (u32, Instant)>>>,
+    pub reset_rates: Arc<Mutex<HashMap<String, (u32, Instant)>>>,
     /// 로그인 실패 횟수: ID별 (횟수, 첫 실패 시각)
     pub login_failures: Arc<Mutex<HashMap<String, (u32, Instant)>>>,
     pub discord: Option<Arc<discord::Webhook>>,
@@ -75,22 +76,16 @@ async fn main() {
         secure_cookies: env::var("COOKIE_SECURE").as_deref() == Ok("1"),
         login_failures: Arc::default(),
         unfurl_rates: Arc::default(),
+        reset_rates: Arc::default(),
         discord: discord::Webhook::from_env(),
     };
 
     // /api 밖의 경로는 정적 파일, 없으면 index.html(SPA 라우팅)로 보낸다.
-    let spa: axum::routing::MethodRouter = axum::routing::get_service(
-        ServeDir::new(&web_dir).fallback(ServeFile::new(web_dir.join("index.html"))),
-    )
-    .layer::<_, std::convert::Infallible>(SetResponseHeaderLayer::if_not_present(
-        header::CACHE_CONTROL,
-        HeaderValue::from_static("no-cache"),
-    ));
     let uploads = uploads_service(env::var("UPLOAD_DIR").unwrap_or_else(|_| "data/uploads".into()));
     let app = Router::new()
         .nest_service("/uploads", uploads)
         .nest("/api", api::router())
-        .fallback_service(spa)
+        .fallback_service(web_service(web_dir))
         .layer(CompressionLayer::new())
         .layer(middleware::from_fn_with_state(
             state.secure_cookies,
@@ -109,6 +104,118 @@ async fn main() {
         })
         .await
         .expect("서버 오류");
+}
+
+fn web_service(dir: PathBuf) -> Router {
+    let index = {
+        let dir = dir.clone();
+        move || index_page(dir.clone())
+    };
+    let versioned =
+        axum::routing::get_service(ServeDir::new(&dir).append_index_html_on_directories(false))
+            .layer::<_, std::convert::Infallible>(middleware::from_fn_with_state(
+            dir.clone(),
+            versioned_cache,
+        ));
+    let latest = axum::routing::get_service(
+        ServeDir::new(&dir)
+            .append_index_html_on_directories(false)
+            .fallback(index.clone().into_service()),
+    )
+    .layer::<_, std::convert::Infallible>(SetResponseHeaderLayer::if_not_present(
+        header::CACHE_CONTROL,
+        HeaderValue::from_static("no-cache"),
+    ));
+    let legacy = |folder: &str| {
+        axum::routing::get_service(ServeDir::new(dir.join(folder)))
+            .layer::<_, std::convert::Infallible>(SetResponseHeaderLayer::overriding(
+                header::CACHE_CONTROL,
+                HeaderValue::from_static("no-cache"),
+            ))
+            .layer::<_, std::convert::Infallible>(SetResponseHeaderLayer::overriding(
+                header::HeaderName::from_static("clear-site-data"),
+                HeaderValue::from_static("\"cache\""),
+            ))
+    };
+    Router::new()
+        .route("/index.html", axum::routing::get(index))
+        .nest_service("/v/{version}", versioned)
+        .nest_service("/js", legacy("js"))
+        .nest_service("/css", legacy("css"))
+        .fallback_service(latest)
+}
+
+async fn versioned_cache(State(dir): State<PathBuf>, req: Request, next: Next) -> Response {
+    let requested = req
+        .extensions()
+        .get::<OriginalUri>()
+        .and_then(|uri| uri.path().strip_prefix("/v/"))
+        .and_then(|rest| rest.split('/').next())
+        .map(str::to_owned);
+    let is_index = req.uri().path().ends_with("/index.html");
+    let current = tokio::task::spawn_blocking(move || asset_version(&dir))
+        .await
+        .ok()
+        .and_then(Result::ok);
+    let mut response = next.run(req).await;
+    let lasting =
+        response.status().is_success() && !is_index && requested.is_some() && requested == current;
+    response.headers_mut().insert(
+        header::CACHE_CONTROL,
+        HeaderValue::from_static(if lasting {
+            "public, max-age=31536000, immutable"
+        } else {
+            "no-cache"
+        }),
+    );
+    response
+}
+
+async fn index_page(dir: PathBuf) -> Response {
+    let page = tokio::task::spawn_blocking(move || {
+        let html = std::fs::read_to_string(dir.join("index.html"))?;
+        Ok::<_, std::io::Error>(versioned_index(&html, &asset_version(&dir)?))
+    })
+    .await;
+    match page {
+        Ok(Ok(html)) => (
+            [
+                (header::CONTENT_TYPE, "text/html; charset=utf-8"),
+                (header::CACHE_CONTROL, "no-cache"),
+            ],
+            html,
+        )
+            .into_response(),
+        _ => StatusCode::INTERNAL_SERVER_ERROR.into_response(),
+    }
+}
+
+fn versioned_index(html: &str, version: &str) -> String {
+    html.replace("=\"/css/", &format!("=\"/v/{version}/css/"))
+        .replace("=\"/js/", &format!("=\"/v/{version}/js/"))
+}
+
+fn asset_version(dir: &Path) -> std::io::Result<String> {
+    let mut pending = vec![dir.to_path_buf()];
+    let mut files = Vec::new();
+    while let Some(folder) = pending.pop() {
+        for entry in std::fs::read_dir(folder)? {
+            let entry = entry?;
+            let meta = entry.metadata()?;
+            if meta.is_dir() {
+                pending.push(entry.path());
+            } else {
+                files.push(entry.path());
+            }
+        }
+    }
+    files.sort();
+    let mut hasher = DefaultHasher::new();
+    for file in files {
+        file.strip_prefix(dir).unwrap().hash(&mut hasher);
+        std::fs::read(file)?.hash(&mut hasher);
+    }
+    Ok(format!("{:016x}", hasher.finish()))
 }
 
 fn uploads_service(dir: impl AsRef<std::path::Path>) -> axum::routing::MethodRouter {
@@ -345,6 +452,79 @@ mod tests {
                 }
             }
         }
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    async fn body_text(response: Response) -> String {
+        let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+            .await
+            .unwrap();
+        String::from_utf8(bytes.to_vec()).unwrap()
+    }
+
+    #[tokio::test]
+    async fn index_points_to_versioned_assets_that_change_with_files() {
+        let dir = env::temp_dir().join(format!(
+            "log-study-web-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        std::fs::create_dir_all(dir.join("js")).unwrap();
+        std::fs::write(
+            dir.join("index.html"),
+            r#"<link rel="stylesheet" href="/css/app.css"><script type="module" src="/js/app.js"></script><img src="/assets/logo.svg">"#,
+        )
+        .unwrap();
+        std::fs::write(dir.join("js/app.js"), "export {};").unwrap();
+        let app = web_service(dir.clone());
+
+        for path in ["/", "/challenges/18"] {
+            let response = request(app.clone(), path).await;
+            assert_eq!(response.status(), StatusCode::OK);
+            assert_eq!(response.headers()[header::CACHE_CONTROL], "no-cache");
+            let html = body_text(response).await;
+            let version = asset_version(&dir).unwrap();
+            assert!(html.contains(&format!(r#"href="/v/{version}/css/app.css""#)));
+            assert!(html.contains(&format!(r#"src="/v/{version}/js/app.js""#)));
+            assert!(html.contains(r#"src="/assets/logo.svg""#));
+        }
+
+        let before = asset_version(&dir).unwrap();
+        let response = request(app.clone(), &format!("/v/{before}/js/app.js")).await;
+        assert_eq!(response.status(), StatusCode::OK);
+        assert_eq!(
+            response.headers()[header::CACHE_CONTROL],
+            "public, max-age=31536000, immutable"
+        );
+        let response = request(app.clone(), &format!("/v/{before}/js/missing.js")).await;
+        assert_eq!(response.status(), StatusCode::NOT_FOUND);
+        assert_eq!(response.headers()[header::CACHE_CONTROL], "no-cache");
+        let response = request(app.clone(), "/v/0000000000000000/js/app.js").await;
+        assert_eq!(response.status(), StatusCode::OK);
+        assert_eq!(response.headers()[header::CACHE_CONTROL], "no-cache");
+        let response = request(app.clone(), "/index.html").await;
+        assert_eq!(response.headers()[header::CACHE_CONTROL], "no-cache");
+        assert!(
+            body_text(response)
+                .await
+                .contains(&format!("/v/{before}/js/app.js"))
+        );
+        let response = request(app.clone(), "/js/app.js").await;
+        assert_eq!(response.status(), StatusCode::OK);
+        assert_eq!(response.headers()[header::CACHE_CONTROL], "no-cache");
+        assert_eq!(response.headers()["clear-site-data"], "\"cache\"");
+        let response = request(app.clone(), &format!("/v/{before}/js/app.js")).await;
+        assert!(response.headers().get("clear-site-data").is_none());
+
+        let response = request(app.clone(), &format!("/v/{before}/index.html")).await;
+        assert_eq!(response.headers()[header::CACHE_CONTROL], "no-cache");
+        std::fs::write(dir.join("js/app.js"), "export [];").unwrap();
+        assert_ne!(asset_version(&dir).unwrap(), before);
+        let response = request(app.clone(), &format!("/v/{before}/js/app.js")).await;
+        assert_eq!(response.headers()[header::CACHE_CONTROL], "no-cache");
         std::fs::remove_dir_all(dir).unwrap();
     }
 }
