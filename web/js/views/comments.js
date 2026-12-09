@@ -2,6 +2,7 @@
 import { get, send } from '../api.js';
 import { hydrate } from '../embeds.js';
 import { bindConfirm, bindForm, formStatus, mdEditor } from '../form.js';
+import { icon } from '../icons.js';
 import { md } from '../md.js';
 import { onSessionChange, viewer } from '../session.js';
 import { byline, html, prefersReducedMotion, raw, time, toString } from '../ui.js';
@@ -64,18 +65,11 @@ function flattenDeep(node, out) {
   }
 }
 
-const ICONS = {
-  reply: '<path d="M6.5 3.5 2.5 7.5l4 4M2.5 7.5h7a4 4 0 0 1 4 4v1"/>',
-  replyTo: '<path d="M3.5 2.5v6h9M9.5 5.5l3 3-3 3"/>',
-  edit: '<path d="M10.5 2.5l3 3-8 8h-3v-3zM8.5 4.5l3 3"/>',
-  delete: '<path d="M2.5 4.5h11M6 4.5v-2h4v2M4 4.5l.8 9h6.4l.8-9M6.75 7v4M9.25 7v4"/>',
-};
-const icon = (name) => raw(`<svg class="comment-icon" viewBox="0 0 16 16" aria-hidden="true">${ICONS[name]}</svg>`);
 
 function renderReplyTo(parent) {
   if (!parent) return '';
   const label = parent.deleted || !parent.author ? '삭제된 댓글' : `@${parent.author}`;
-  return html`<p class="comment-reply-to"><a href="#comment-${parent.id}">${icon('replyTo')}<span>${label}</span></a></p>`;
+  return html`<p class="comment-reply-to"><a href="#comment-${parent.id}">${icon('replyTo', 'comment-icon')}<span>${label}</span></a></p>`;
 }
 
 function renderComment(c, replyTo, loggedIn) {
@@ -95,10 +89,10 @@ function renderComment(c, replyTo, loggedIn) {
     <div class="comment-body prose" data-comment-body>${raw(md(c.body))}</div>
     <div class="comment-edit-slot" data-edit-slot="${c.id}"></div>
     ${hasActions ? html`<div class="comment-actions" data-comment-actions>
-      ${loggedIn ? html`<button type="button" class="comment-act" data-comment-reply="${c.id}" aria-expanded="false">${icon('reply')}<span>답글</span></button>` : ''}
+      ${loggedIn ? html`<button type="button" class="comment-act" data-comment-reply="${c.id}" aria-expanded="false">${icon('reply', 'comment-icon')}<span>답글</span></button>` : ''}
       ${c.can_edit || c.can_delete ? html`<span class="comment-own">
-        ${c.can_edit ? html`<button type="button" class="comment-act" data-comment-edit="${c.id}">${icon('edit')}<span>고치기</span></button>` : ''}
-        ${c.can_delete ? html`<button type="button" class="comment-act is-danger" data-comment-delete="${c.id}">${icon('delete')}<span>지우기</span></button>` : ''}
+        ${c.can_edit ? html`<button type="button" class="comment-act" data-comment-edit="${c.id}">${icon('edit', 'comment-icon')}<span>고치기</span></button>` : ''}
+        ${c.can_delete ? html`<button type="button" class="comment-act is-danger" data-comment-delete="${c.id}">${icon('delete', 'comment-icon')}<span>지우기</span></button>` : ''}
       </span>` : ''}
     </div>` : ''}
   </article>`;

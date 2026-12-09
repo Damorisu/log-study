@@ -168,12 +168,6 @@
 .comment-icon {
   width: 14px;
   height: 14px;
-  flex: none;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.6;
-  stroke-linecap: square;
-  stroke-linejoin: miter;
 }
 
 .comment-reply-to {

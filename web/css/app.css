@@ -256,6 +256,7 @@ button { font: inherit; color: inherit; }
 }
 
 /* ── 상태 기호 ─────────────────────────────────── */
+.icon { flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: square; stroke-linejoin: miter; }
 .glyph { display: inline-flex; align-items: center; height: 1em; }
 .glyph svg { height: 0.82em; width: auto; fill: currentColor; overflow: visible; }
 .glyph-solved svg { height: 0.66em; }

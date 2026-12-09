@@ -1,5 +1,6 @@
 import { md } from './md.js';
 import { hydrate } from './embeds.js';
+import { icon } from './icons.js';
 import { html } from './ui.js';
 
 const commands = [
@@ -41,22 +42,22 @@ const commands = [
   ['github', 'GitHub 링크', '저장소·이슈 URL', 'github', 'https://github.com/'],
 ];
 const tools = [
-  ['bold', '굵게', 'B', 'B'],
-  ['italic', '기울임', 'I', 'I'],
-  ['strike', '취소선', '⇧X', 'S̶'],
-  ['inline', '인라인 코드', 'E', '‹›'],
-  ['link', '링크', 'K', '↗'],
-  ['h2', '제목', '', 'H'],
-  ['quote', '인용', '', '❞'],
-  ['list', '목록', '', '•'],
-  ['number', '번호 목록', '', '1.'],
-  ['todo', '할 일', '', '☑'],
-  ['code', '코드 블록', '', '{ }'],
-  ['terminal', '터미널', '', '$_'],
-  ['note', '콜아웃', '', '!'],
-  ['table', '표', '', '▦'],
-  ['toggle', '토글', '', '▸'],
-  ['image', '이미지', '', '▧'],
+  ['bold', '굵게', 'B'],
+  ['italic', '기울임', 'I'],
+  ['strike', '취소선', '⇧X'],
+  ['inline', '인라인 코드', 'E'],
+  ['link', '링크', 'K'],
+  ['h2', '제목', ''],
+  ['quote', '인용', ''],
+  ['list', '목록', ''],
+  ['number', '번호 목록', ''],
+  ['todo', '할 일', ''],
+  ['code', '코드 블록', ''],
+  ['terminal', '터미널', ''],
+  ['note', '콜아웃', ''],
+  ['table', '표', ''],
+  ['toggle', '토글', ''],
+  ['image', '이미지', ''],
 ];
 export function toolbar(compact) {
   const mod = /Mac|iPhone|iPad/.test(navigator.platform) ? 'Cmd' : 'Ctrl';
@@ -67,14 +68,14 @@ export function toolbar(compact) {
           !compact || ['bold', 'inline', 'link', 'code', 'image'].includes(t[0])
       )
       .map(
-        ([id, label, key, icon]) =>
+        ([id, label, key]) =>
           html`<button
             type="button"
             data-command="${id}"
             title="${label}${key ? ` (${mod}+${key})` : ''}"
             aria-label="${label}"
           >
-            ${icon}
+            ${icon(id, 'md-icon')}
           </button>`
       )}<span class="md-command-hint"><kbd>/</kbd> 명령</span>
   </div>`;
