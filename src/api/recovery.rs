@@ -1,7 +1,9 @@
+use std::time::Duration;
+
 use axum::{
     Json, Router,
     extract::{Path, State},
-    http::header::SET_COOKIE,
+    http::{HeaderMap, header::SET_COOKIE},
     response::IntoResponse,
     routing::{get, post},
 };
@@ -21,7 +23,7 @@ use crate::{
 
 const PENDING_DAYS: i32 = 3;
 const APPROVED_HOURS: i32 = 24;
-const HOURLY_LIMIT: i64 = 3;
+const CLIENT_HOURLY_LIMIT: u32 = 10;
 const OPEN_LIMIT: i64 = 50;
 
 macro_rules! status_column {
@@ -47,7 +49,9 @@ fn token(raw: &str) -> Result<&str, AppError> {
     }
 }
 
-pub async fn pending_count(db: &sqlx::PgPool) -> Result<i64, sqlx::Error> {
+pub async fn pending_count(
+    db: impl sqlx::Executor<'_, Database = sqlx::Postgres>,
+) -> Result<i64, sqlx::Error> {
     sqlx::query_scalar(
         "SELECT count(*) FROM password_resets WHERE status = 'pending' AND expires_at > now()",
     )
@@ -68,7 +72,28 @@ struct Ticket {
     expires_at: String,
 }
 
-async fn request(State(s): State<AppState>, Json(input): Json<RequestIn>) -> ApiResult<Ticket> {
+fn client_key(headers: &HeaderMap) -> String {
+    headers
+        .get("x-forwarded-for")
+        .and_then(|value| value.to_str().ok())
+        .and_then(|value| value.rsplit(',').next())
+        .map(str::trim)
+        .filter(|ip| !ip.is_empty())
+        .unwrap_or("direct")
+        .to_owned()
+}
+
+async fn request(
+    State(s): State<AppState>,
+    headers: HeaderMap,
+    Json(input): Json<RequestIn>,
+) -> ApiResult<Ticket> {
+    crate::rate_limit::reserve(
+        &s.reset_rates,
+        client_key(&headers),
+        CLIENT_HOURLY_LIMIT,
+        Duration::from_secs(3600),
+    )?;
     let id = login_id(&input.login_id)?;
     let note = text(&input.note, "메모", 0, 200)?;
     let mut tx = s.db.begin().await?;
@@ -84,24 +109,10 @@ async fn request(State(s): State<AppState>, Json(input): Json<RequestIn>) -> Api
     if role == "admin" {
         return Err(bad("운영진 계정의 비밀번호는 서버에서 바꿉니다."));
     }
-    let (recent, open): (i64, i64) = sqlx::query_as(
-        "SELECT count(*) FILTER (WHERE member_id = $1 AND created_at > now() - interval '1 hour'),
-                count(*) FILTER (WHERE status = 'pending' AND expires_at > now())
-         FROM password_resets",
-    )
-    .bind(member_id)
-    .fetch_one(&mut *tx)
-    .await?;
-    if recent >= HOURLY_LIMIT || open >= OPEN_LIMIT {
+    let open = pending_count(&mut *tx).await?;
+    if open >= OPEN_LIMIT {
         return Err(AppError::TooManyRequests);
     }
-    sqlx::query(
-        "UPDATE password_resets SET status = 'canceled'
-         WHERE member_id = $1 AND status IN ('pending', 'approved')",
-    )
-    .bind(member_id)
-    .execute(&mut *tx)
-    .await?;
     let (token, code): (String, String) = sqlx::query_as(
         "SELECT encode(gen_random_bytes(32), 'hex'),
                 (SELECT string_agg(substr('ABCDEFGHJKLMNPQRSTUVWXYZ23456789', get_byte(r.b, i) % 32 + 1, 1), '' ORDER BY i)
@@ -193,6 +204,13 @@ async fn complete(
     let Some(member_id) = member_id else {
         return Err(bad("승인된 요청이 아니거나 기한이 지났습니다."));
     };
+    sqlx::query(
+        "UPDATE password_resets SET status = 'canceled'
+         WHERE member_id = $1 AND status IN ('pending', 'approved')",
+    )
+    .bind(member_id)
+    .execute(&mut *tx)
+    .await?;
     let user: User = sqlx::query_as(
         "UPDATE members SET password_hash = crypt($2, gen_salt('bf', 10))
          WHERE id = $1 AND role = 'member'
@@ -298,5 +316,15 @@ mod tests {
         for bad in ["", "abc", &"g".repeat(64), &"a".repeat(65)] {
             assert!(super::token(bad).is_err());
         }
+    }
+
+    #[test]
+    fn client_key_uses_the_address_added_by_the_proxy() {
+        let mut headers = axum::http::HeaderMap::new();
+        assert_eq!(super::client_key(&headers), "direct");
+        headers.insert("x-forwarded-for", "10.0.0.1, 203.0.113.7".parse().unwrap());
+        assert_eq!(super::client_key(&headers), "203.0.113.7");
+        headers.insert("x-forwarded-for", " ".parse().unwrap());
+        assert_eq!(super::client_key(&headers), "direct");
     }
 }

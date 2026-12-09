@@ -191,6 +191,7 @@ mod tests {
                 .unwrap(),
             secure_cookies: false,
             unfurl_rates: Default::default(),
+            reset_rates: Default::default(),
             login_failures: Default::default(),
             discord: None,
         };
