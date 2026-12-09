@@ -23,7 +23,6 @@
 .md-command-menu strong { font-size: 14px; }
 .md-command-menu small { font-size: 12px; opacity: .8; margin-top: 3px; }
 .md-editor.md-compact textarea { min-height: 0; max-height: none; resize: none; overflow-y: auto; }
-.md-editor.md-compact .md-preview { min-height: 126px; }
 .md-editor.md-compact .md-toolbar button { min-width: 32px; height: 30px; }
 @media (min-width: 1100px) {
   .md-editor .md-tabs [data-tab='split'] { display: block; }

@@ -292,13 +292,24 @@
   font-size: 14.5px;
 }
 .comment-form .md-preview {
-  min-height: 112px;
-  padding: 12px 14px;
-  font-size: 15px;
+  min-height: 0;
+  max-width: none;
+  overflow-y: auto;
+  padding: 12px 16px;
+  border: 1px solid var(--ink);
+  font-size: 14.5px;
 }
-.comment-reply-form .md-editor textarea,
-.comment-reply-form .md-preview {
+.comment-reply-form .md-editor textarea {
   min-height: 92px;
+}
+.comment-form .md-compact .md-toolbar button {
+  min-width: 40px;
+  height: 40px;
+}
+.comment-form .md-icon {
+  width: 20px;
+  height: 20px;
+  stroke-width: 2.2;
 }
 .comment-form .md-head label {
   font-size: 14px;
@@ -347,6 +358,16 @@
   .comment-reply-slot:not(:empty) {
     --branch: 16px;
     margin-left: 8px;
+  }
+}
+@media (max-width: 400px) {
+  .comment-form .md-command-hint {
+    display: none;
+  }
+}
+@media (max-width: 320px) {
+  .comment-form .md-compact .md-toolbar button {
+    min-width: 36px;
   }
 }
 @media (pointer: coarse) {

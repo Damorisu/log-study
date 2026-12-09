@@ -620,6 +620,8 @@ export function mountEditors(root) {
       for (const b of editor.querySelectorAll('[data-tab]'))
         b.setAttribute('aria-selected', String(b === tab));
       editor.classList.toggle('md-split', mode === 'split');
+      if (mode === 'preview' && !ta.hidden && editor.classList.contains('md-compact'))
+        preview.style.height = `${bar.offsetHeight + ta.offsetHeight}px`;
       ta.hidden = mode === 'preview';
       bar.hidden = mode === 'preview';
       preview.hidden = mode === 'write';
