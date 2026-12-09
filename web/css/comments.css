@@ -57,7 +57,7 @@
   font-weight: 700;
 }
 
-/* ── 트리: 답글 묶음 왼쪽에 가는 세로선 ─ */
+/* ── 트리: 세로선에서 답글마다 가로로 꺾여 들어간다 ─ */
 .comment-list,
 .comment-children {
   list-style: none;
@@ -68,21 +68,40 @@
   border-top: 1px solid var(--rule);
 }
 .comment-children {
-  position: relative;
-  margin: 0 0 8px 16px;
-  padding-left: 18px;
+  --branch: 22px;
+  margin: 0 0 6px 13px;
 }
-.comment-children::before {
+.comment-children > .comment-item {
+  position: relative;
+  display: flow-root;
+  padding-left: var(--branch);
+}
+.comment-children > .comment-item::before,
+.comment-children > .comment-item::after {
   content: '';
   position: absolute;
   left: 0;
-  top: 0;
-  bottom: 12px;
-  width: 2px;
   background: var(--rule);
 }
-.comment-children .comment-children {
-  margin-left: 12px;
+.comment-children > .comment-item::before {
+  top: 0;
+  bottom: 0;
+  width: 2px;
+}
+.comment-children > .comment-item:first-child::before {
+  top: -10px;
+}
+.comment-children > .comment-item:last-child::before {
+  bottom: auto;
+  height: 25px;
+}
+.comment-children > .comment-item:first-child:last-child::before {
+  height: 35px;
+}
+.comment-children > .comment-item::after {
+  top: 23px;
+  width: var(--branch);
+  height: 2px;
 }
 
 /* ── 댓글 하나 ────────────────────────────────── */
@@ -147,8 +166,8 @@
 }
 
 .comment-icon {
-  width: 15px;
-  height: 15px;
+  width: 14px;
+  height: 14px;
   flex: none;
   fill: none;
   stroke: currentColor;
@@ -224,7 +243,7 @@
 .comment-act {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   min-height: 36px;
   padding: 0 8px;
   border: 0;
@@ -296,8 +315,8 @@
 
 .comment-reply-slot:not(:empty) {
   position: relative;
-  margin: 2px 0 14px 16px;
-  padding: 10px 0 4px 18px;
+  margin: 2px 0 14px 13px;
+  padding: 10px 0 4px 22px;
 }
 .comment-reply-slot:not(:empty)::before {
   content: '';
@@ -313,13 +332,13 @@
 }
 
 @media (max-width: 600px) {
-  .comment-children,
-  .comment-reply-slot:not(:empty) {
-    margin-left: 6px;
-    padding-left: 12px;
+  .comment-children {
+    --branch: 16px;
+    margin-left: 8px;
   }
-  .comment-children .comment-children {
-    margin-left: 4px;
+  .comment-reply-slot:not(:empty) {
+    margin-left: 8px;
+    padding-left: 16px;
   }
 }
 @media (pointer: coarse) {
