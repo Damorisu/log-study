@@ -1,7 +1,11 @@
 .chrono-band {
   position: relative; isolation: isolate;
   margin-top: calc(-1 * var(--hero-foot)); padding-top: var(--hero-foot);
-  background: linear-gradient(180deg, #ececec, #f3f3f3 55%, var(--paper));
+  --band-fade: 280px;
+  background: linear-gradient(180deg,
+    #dadada, #e2e2e2 calc(100% - var(--band-fade)),
+    #e7e7e7 calc(100% - var(--band-fade) * 0.75), #f0f0f0 calc(100% - var(--band-fade) * 0.5),
+    #f9f9f9 calc(100% - var(--band-fade) * 0.25), var(--paper));
 }
 .chrono-field { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }
 .chrono-band > .section { padding-bottom: clamp(72px, 9vw, 120px); }
