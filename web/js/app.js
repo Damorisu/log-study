@@ -2,7 +2,7 @@
 // 화면은 views/ 아래 기능별 파일이 routes로 내보낸다. 새 기능은 파일 하나와 아래 import 한 줄이면 된다.
 import { hydrate } from './embeds.js';
 import { Redirect, setNavigator } from './nav.js';
-import { loadSession, logout as logoutSession, onSessionChange } from './session.js';
+import { loadSession, logout as logoutSession, onSessionChange, sessionReady } from './session.js';
 import { html, prefersReducedMotion, standing, toString } from './ui.js';
 import * as account from './views/account.js';
 import * as awards from './views/awards.js';
@@ -122,6 +122,7 @@ async function route(href, { scroll = true, focus = false } = {}) {
     shown = failure;
     data = e;
   }
+  await sessionReady();
   if (token !== state.token) return; // 더 최근 이동이 있다
 
   const swap = () => {
@@ -180,5 +181,5 @@ window.addEventListener('popstate', () => route(location.href, { scroll: false }
 
 document.getElementById('year').textContent = String(new Date().getFullYear());
 onSessionChange(renderAccount);
-await loadSession().catch((err) => console.error('로그인 상태를 불러오지 못했습니다.', err));
+loadSession().catch((err) => console.error('로그인 상태를 불러오지 못했습니다.', err));
 route(location.href);

@@ -79,7 +79,7 @@ const request = {
   section: null,
   title: () => '비밀번호 찾기',
   async load() {
-    if (session.viewer()) throw new Redirect('/settings');
+    if (await session.sessionReady()) throw new Redirect('/settings');
     const token = savedToken();
     if (!token) return null;
     try {

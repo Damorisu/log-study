@@ -2,9 +2,11 @@
 import { get, send } from './api.js';
 
 let me = null;
+let pending = Promise.resolve();
 const listeners = new Set();
 
 export const viewer = () => me;
+export const sessionReady = () => pending.then(() => me, () => me);
 export const onSessionChange = (fn) => listeners.add(fn);
 
 function set(value) {
@@ -13,8 +15,11 @@ function set(value) {
 }
 
 export async function loadSession() {
-  set(await get('/me', { fresh: true }));
-  return me;
+  pending = (async () => {
+    set(await get('/me', { fresh: true }));
+    return me;
+  })();
+  return pending;
 }
 
 export async function signup(body) {

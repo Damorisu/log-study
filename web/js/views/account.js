@@ -23,7 +23,7 @@ const login = {
   section: null,
   title: () => '로그인',
   async load(_, query) {
-    if (session.viewer()) throw new Redirect(nextPath(query));
+    if (await session.sessionReady()) throw new Redirect(nextPath(query));
     return { next: nextPath(query) };
   },
   render: ({ next }) => html`<div class="page auth">
@@ -48,7 +48,7 @@ const signup = {
   section: null,
   title: () => '가입하기',
   async load(_, query) {
-    if (session.viewer()) throw new Redirect(nextPath(query));
+    if (await session.sessionReady()) throw new Redirect(nextPath(query));
     return { next: nextPath(query) };
   },
   render: ({ next }) => html`<div class="page auth">

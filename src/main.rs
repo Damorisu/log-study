@@ -174,7 +174,11 @@ async fn versioned_cache(State(dir): State<PathBuf>, req: Request, next: Next) -
 async fn index_page(dir: PathBuf) -> Response {
     let page = tokio::task::spawn_blocking(move || {
         let html = std::fs::read_to_string(dir.join("index.html"))?;
-        Ok::<_, std::io::Error>(versioned_index(&html, &asset_version(&dir)?))
+        Ok::<_, std::io::Error>(versioned_index(
+            &html,
+            &asset_version(&dir)?,
+            &js_files(&dir)?,
+        ))
     })
     .await;
     match page {
@@ -190,19 +194,43 @@ async fn index_page(dir: PathBuf) -> Response {
     }
 }
 
-fn versioned_index(html: &str, version: &str) -> String {
-    html.replace("=\"/css/", &format!("=\"/v/{version}/css/"))
-        .replace("=\"/js/", &format!("=\"/v/{version}/js/"))
+fn js_files(dir: &Path) -> std::io::Result<Vec<String>> {
+    let root = dir.join("js");
+    Ok(files_under(&root)?
+        .into_iter()
+        .filter(|path| path.extension().is_some_and(|ext| ext == "js"))
+        .map(|path| {
+            path.strip_prefix(&root)
+                .unwrap()
+                .components()
+                .map(|part| part.as_os_str().to_string_lossy())
+                .collect::<Vec<_>>()
+                .join("/")
+        })
+        .collect())
 }
 
-fn asset_version(dir: &Path) -> std::io::Result<String> {
+fn versioned_index(html: &str, version: &str, files: &[String]) -> String {
+    let preloads = files
+        .iter()
+        .map(|file| format!(r#"<link rel="modulepreload" href="/v/{version}/js/{file}">"#))
+        .collect::<String>();
+    html.replace("=\"/css/", &format!("=\"/v/{version}/css/"))
+        .replace("=\"/js/", &format!("=\"/v/{version}/js/"))
+        .replacen(
+            r#"<script type="module""#,
+            &format!(r#"{preloads}<script type="module""#),
+            1,
+        )
+}
+
+fn files_under(dir: &Path) -> std::io::Result<Vec<PathBuf>> {
     let mut pending = vec![dir.to_path_buf()];
     let mut files = Vec::new();
     while let Some(folder) = pending.pop() {
         for entry in std::fs::read_dir(folder)? {
             let entry = entry?;
-            let meta = entry.metadata()?;
-            if meta.is_dir() {
+            if entry.metadata()?.is_dir() {
                 pending.push(entry.path());
             } else {
                 files.push(entry.path());
@@ -210,8 +238,12 @@ fn asset_version(dir: &Path) -> std::io::Result<String> {
         }
     }
     files.sort();
+    Ok(files)
+}
+
+fn asset_version(dir: &Path) -> std::io::Result<String> {
     let mut hasher = DefaultHasher::new();
-    for file in files {
+    for file in files_under(dir)? {
         file.strip_prefix(dir).unwrap().hash(&mut hasher);
         std::fs::read(file)?.hash(&mut hasher);
     }
@@ -472,13 +504,14 @@ mod tests {
                 .unwrap()
                 .as_nanos()
         ));
-        std::fs::create_dir_all(dir.join("js")).unwrap();
+        std::fs::create_dir_all(dir.join("js/views")).unwrap();
         std::fs::write(
             dir.join("index.html"),
             r#"<link rel="stylesheet" href="/css/app.css"><script type="module" src="/js/app.js"></script><img src="/assets/logo.svg">"#,
         )
         .unwrap();
         std::fs::write(dir.join("js/app.js"), "export {};").unwrap();
+        std::fs::write(dir.join("js/views/home.js"), "export {};").unwrap();
         let app = web_service(dir.clone());
 
         for path in ["/", "/challenges/18"] {
@@ -490,6 +523,19 @@ mod tests {
             assert!(html.contains(&format!(r#"href="/v/{version}/css/app.css""#)));
             assert!(html.contains(&format!(r#"src="/v/{version}/js/app.js""#)));
             assert!(html.contains(r#"src="/assets/logo.svg""#));
+            let script = html.find(r#"<script type="module""#).unwrap();
+            let app_preload = html
+                .find(&format!(
+                    r#"<link rel="modulepreload" href="/v/{version}/js/app.js">"#
+                ))
+                .unwrap();
+            let home_preload = html
+                .find(&format!(
+                    r#"<link rel="modulepreload" href="/v/{version}/js/views/home.js">"#
+                ))
+                .unwrap();
+            assert!(app_preload < home_preload);
+            assert!(home_preload < script);
         }
 
         let before = asset_version(&dir).unwrap();
