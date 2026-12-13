@@ -251,9 +251,7 @@ struct Request {
 }
 
 async fn list(State(s): State<AppState>, Auth(user): Auth) -> ApiResult<Vec<Request>> {
-    if !user.is_admin() {
-        return Err(AppError::Forbidden);
-    }
+    user.require_admin()?;
     let rows = sqlx::query_as(concat!(
         "SELECT r.id, m.login_id, m.display_name, m.graduation_year, r.note, r.code, ",
         status_column!(),
@@ -280,9 +278,7 @@ async fn decide(
     Auth(user): Auth,
     Path((id, decision)): Path<(i64, String)>,
 ) -> ApiResult<Id> {
-    if !user.is_admin() {
-        return Err(AppError::Forbidden);
-    }
+    user.require_admin()?;
     let status = match decision.as_str() {
         "approve" => "approved",
         "reject" => "rejected",

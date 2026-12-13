@@ -209,9 +209,7 @@ async fn create(
     Auth(user): Auth,
     Json(input): Json<Input>,
 ) -> ApiResult<Id> {
-    if !user.is_admin() {
-        return Err(AppError::Forbidden);
-    }
+    user.require_admin()?;
     let input = validate(input)?;
     let mut tx = s.db.begin().await?;
     let members = prepare(&mut tx, &input).await?;
@@ -227,9 +225,7 @@ async fn update(
     Path(id): Path<i64>,
     Json(input): Json<Input>,
 ) -> ApiResult<Id> {
-    if !user.is_admin() {
-        return Err(AppError::Forbidden);
-    }
+    user.require_admin()?;
     let input = validate(input)?;
     let mut tx = s.db.begin().await?;
     let members = prepare(&mut tx, &input).await?;
@@ -247,9 +243,7 @@ async fn update(
     Ok(Json(Id { id }))
 }
 async fn remove(State(s): State<AppState>, Auth(user): Auth, Path(id): Path<i64>) -> ApiResult<Id> {
-    if !user.is_admin() {
-        return Err(AppError::Forbidden);
-    }
+    user.require_admin()?;
     let result = sqlx::query("DELETE FROM awards WHERE id=$1")
         .bind(id)
         .execute(&s.db)

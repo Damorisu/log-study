@@ -34,7 +34,9 @@ struct Item {
 
 async fn list(State(s): State<AppState>) -> ApiResult<Vec<Item>> {
     let rows = sqlx::query_as(concat!(
-        "SELECT (SELECT count(*) FROM comments cm WHERE cm.notice_id = n.id AND cm.deleted_at IS NULL) AS comment_count, n.id, n.title, n.pinned, left(n.body, 200) AS excerpt, m.display_name AS author, ",
+        "SELECT ",
+        comment_count!("notice_id", "n.id"),
+        ", n.id, n.title, n.pinned, left(n.body, 200) AS excerpt, m.display_name AS author, ",
         iso!("n.created_at"),
         " AS created_at
          FROM notices n JOIN members m ON m.id = n.author_id
@@ -70,7 +72,9 @@ async fn detail(
     Path(id): Path<i64>,
 ) -> ApiResult<Detail> {
     let notice = sqlx::query_as(concat!(
-        "SELECT (SELECT count(*) FROM comments cm WHERE cm.notice_id = n.id AND cm.deleted_at IS NULL) AS comment_count, n.id, n.title, n.pinned, n.body, m.login_id AS author_login, m.display_name AS author, ",
+        "SELECT ",
+        comment_count!("notice_id", "n.id"),
+        ", n.id, n.title, n.pinned, n.body, m.login_id AS author_login, m.display_name AS author, ",
         iso!("n.created_at"),
         " AS created_at
          FROM notices n JOIN members m ON m.id = n.author_id WHERE n.id = $1"
@@ -95,9 +99,7 @@ async fn create(
     Auth(user): Auth,
     Json(input): Json<NoticeIn>,
 ) -> ApiResult<Id> {
-    if !user.is_admin() {
-        return Err(AppError::Forbidden);
-    }
+    user.require_admin()?;
     let id = sqlx::query_scalar(
         "INSERT INTO notices (author_id, title, body, pinned) VALUES ($1, $2, $3, $4) RETURNING id",
     )
@@ -116,9 +118,7 @@ async fn update(
     Path(id): Path<i64>,
     Json(input): Json<NoticeIn>,
 ) -> ApiResult<Id> {
-    if !user.is_admin() {
-        return Err(AppError::Forbidden);
-    }
+    user.require_admin()?;
     let done = sqlx::query(
         "UPDATE notices SET title = $2, body = $3, pinned = $4, updated_at = now() WHERE id = $1",
     )
@@ -135,9 +135,7 @@ async fn update(
 }
 
 async fn remove(State(s): State<AppState>, Auth(user): Auth, Path(id): Path<i64>) -> ApiResult<Id> {
-    if !user.is_admin() {
-        return Err(AppError::Forbidden);
-    }
+    user.require_admin()?;
     sqlx::query("DELETE FROM notices WHERE id = $1")
         .bind(id)
         .execute(&s.db)

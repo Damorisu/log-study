@@ -100,21 +100,6 @@ fn site_url(raw: &str) -> Option<String> {
     matches!(url.scheme(), "https" | "http").then(|| site.to_string())
 }
 
-fn category_name(category: &str) -> &str {
-    match category {
-        "algorithm" => "알고리즘",
-        "implementation" => "구현",
-        "math" => "수학",
-        "ai" => "AI",
-        "web" => "웹",
-        "systems" => "시스템",
-        "security" => "보안",
-        "data" => "데이터",
-        "etc" => "기타",
-        other => other,
-    }
-}
-
 fn difficulty_bar(level: i16) -> String {
     const TIERS: [&str; 6] = ["Bit", "Byte", "Kilo", "Mega", "Giga", "Tera"];
     const STEPS: [&str; 5] = ["V", "IV", "III", "II", "I"];
@@ -131,7 +116,7 @@ fn difficulty_bar(level: i16) -> String {
 
 fn payload(c: &NewChallenge, site: Option<&str>) -> Value {
     let mut fields = vec![
-        json!({ "name": "분야", "value": category_name(&c.category), "inline": true }),
+        json!({ "name": "분야", "value": crate::api::category_name(&c.category).unwrap_or(&c.category), "inline": true }),
         json!({ "name": "난이도", "value": difficulty_bar(c.difficulty), "inline": true }),
     ];
     if !c.tags.is_empty() {

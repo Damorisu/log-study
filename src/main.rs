@@ -6,13 +6,11 @@ mod rate_limit;
 mod standing;
 
 use std::{
-    collections::HashMap,
     env,
     hash::{DefaultHasher, Hash, Hasher},
     net::SocketAddr,
     path::{Path, PathBuf},
-    sync::{Arc, Mutex},
-    time::Instant,
+    sync::Arc,
 };
 
 use axum::{
@@ -34,10 +32,10 @@ pub struct AppState {
     /// HTTPS 뒤에서 돌 때 쿠키에 Secure를 붙인다 (COOKIE_SECURE=1).
     pub secure_cookies: bool,
     /// 회원별 링크 미리보기 요청 횟수.
-    pub unfurl_rates: Arc<Mutex<HashMap<i64, (u32, Instant)>>>,
-    pub reset_rates: Arc<Mutex<HashMap<String, (u32, Instant)>>>,
+    pub unfurl_rates: Arc<rate_limit::Rates<i64>>,
+    pub reset_rates: Arc<rate_limit::Rates<String>>,
     /// 로그인 실패 횟수: ID별 (횟수, 첫 실패 시각)
-    pub login_failures: Arc<Mutex<HashMap<String, (u32, Instant)>>>,
+    pub login_failures: Arc<rate_limit::Rates<String>>,
     pub discord: Option<Arc<discord::Webhook>>,
 }
 

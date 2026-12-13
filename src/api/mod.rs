@@ -11,6 +11,18 @@ macro_rules! iso {
     };
 }
 
+macro_rules! comment_count {
+    ($col:literal, $id:literal) => {
+        concat!(
+            "(SELECT count(*) FROM comments cm WHERE cm.",
+            $col,
+            " = ",
+            $id,
+            " AND cm.deleted_at IS NULL) AS comment_count"
+        )
+    };
+}
+
 /// 로그 목록 공통 SELECT. 뒤에 WHERE·ORDER BY를 이어 붙인다(모두 리터럴, 값은 바인딩).
 macro_rules! log_items {
     ($rest:literal) => {
@@ -18,7 +30,9 @@ macro_rules! log_items {
             "SELECT l.id, l.challenge_id, c.title AS challenge_title, l.title, l.status, l.author_id,
                     m.login_id AS author_login, m.display_name AS author, m.graduation_year, ",
             iso!("l.created_at"),
-            " AS created_at, (SELECT count(*) FROM comments cm WHERE cm.log_id = l.id AND cm.deleted_at IS NULL) AS comment_count
+            " AS created_at, ",
+            comment_count!("log_id", "l.id"),
+            "
              FROM logs l JOIN challenges c ON c.id = l.challenge_id JOIN members m ON m.id = l.author_id ",
             $rest
         )
@@ -143,6 +157,24 @@ pub fn status(value: &str) -> Result<String, AppError> {
     } else {
         Err(bad("상태는 진행 중, 해결, 막힘 중 하나입니다."))
     }
+}
+
+const CATEGORIES: [(&str, &str); 9] = [
+    ("algorithm", "알고리즘"),
+    ("implementation", "구현"),
+    ("math", "수학"),
+    ("ai", "AI"),
+    ("web", "웹"),
+    ("systems", "시스템"),
+    ("security", "보안"),
+    ("data", "데이터"),
+    ("etc", "기타"),
+];
+
+pub fn category_name(category: &str) -> Option<&'static str> {
+    CATEGORIES
+        .iter()
+        .find_map(|&(code, name)| (code == category).then_some(name))
 }
 
 #[cfg(test)]

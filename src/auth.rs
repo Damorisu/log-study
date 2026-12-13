@@ -42,6 +42,22 @@ impl User {
     pub fn is_admin(&self) -> bool {
         self.role == "admin"
     }
+    pub fn require_admin(&self) -> Result<(), AppError> {
+        if self.is_admin() {
+            Ok(())
+        } else {
+            Err(AppError::Forbidden)
+        }
+    }
+
+    pub fn require_edit(&self, author_id: i64) -> Result<(), AppError> {
+        if self.can_edit(author_id) {
+            Ok(())
+        } else {
+            Err(AppError::Forbidden)
+        }
+    }
+
     /// 글쓴이 본인이거나 운영진이면 고칠 수 있다.
     pub fn can_edit(&self, author_id: i64) -> bool {
         self.id == author_id || self.is_admin()
@@ -156,11 +172,11 @@ pub fn check_login_allowed(state: &AppState, login_id: &str) -> Result<(), AppEr
 }
 
 pub fn clear_login_failures(state: &AppState, login_id: &str) {
-    let mut map = state
+    state
         .login_failures
         .lock()
-        .unwrap_or_else(|e| e.into_inner());
-    map.remove(login_id);
+        .unwrap_or_else(|e| e.into_inner())
+        .remove(login_id);
 }
 
 #[cfg(test)]

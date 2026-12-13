@@ -165,9 +165,7 @@ async fn remove(State(s): State<AppState>, Auth(user): Auth, Path(id): Path<i64>
     .fetch_optional(&mut *tx)
     .await?
     .ok_or(AppError::NotFound)?;
-    if !user.can_edit(author) {
-        return Err(AppError::Forbidden);
-    }
+    user.require_edit(author)?;
     let children: bool =
         sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM comments WHERE parent_id=$1)")
             .bind(id)

@@ -5,10 +5,12 @@ use std::{
     sync::Mutex,
     time::{Duration, Instant},
 };
+pub type Rates<K> = Mutex<HashMap<K, (u32, Instant)>>;
+
 const MAX_KEYS: usize = 10_000;
 
 pub fn reserve<K: Eq + Hash>(
-    rates: &Mutex<HashMap<K, (u32, Instant)>>,
+    rates: &Rates<K>,
     key: K,
     limit: u32,
     window: Duration,

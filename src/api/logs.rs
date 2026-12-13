@@ -94,7 +94,9 @@ struct Detail {
 
 async fn find(s: &AppState, id: i64) -> Result<Row, AppError> {
     sqlx::query_as(concat!(
-        "SELECT (SELECT count(*) FROM comments cm WHERE cm.log_id = l.id AND cm.deleted_at IS NULL) AS comment_count, l.id, l.challenge_id, c.title AS challenge_title, l.title, l.status, l.body,
+        "SELECT ",
+        comment_count!("log_id", "l.id"),
+        ", l.id, l.challenge_id, c.title AS challenge_title, l.title, l.status, l.body,
                 l.author_id, m.login_id AS author_login, m.display_name AS author, m.graduation_year, ",
         iso!("l.created_at"),
         " AS created_at, ",
@@ -374,9 +376,7 @@ async fn invites(State(s): State<AppState>, Auth(user): Auth) -> ApiResult<Vec<I
 
 async fn remove(State(s): State<AppState>, Auth(user): Auth, Path(id): Path<i64>) -> ApiResult<Id> {
     let current = find(&s, id).await?;
-    if !user.can_edit(current.author_id) {
-        return Err(AppError::Forbidden);
-    }
+    user.require_edit(current.author_id)?;
     sqlx::query("DELETE FROM logs WHERE id = $1")
         .bind(id)
         .execute(&s.db)

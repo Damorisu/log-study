@@ -3,6 +3,7 @@ use crate::{
     AppState,
     auth::Viewer,
     error::{ApiResult, AppError, bad},
+    rate_limit::Rates,
 };
 use axum::{
     Json, Router,
@@ -15,11 +16,9 @@ use serde_json::{Value, json};
 use std::{
     collections::HashMap,
     net::{IpAddr, Ipv4Addr, SocketAddr},
-    sync::Mutex,
     time::Duration,
 };
 const MAX_BODY: usize = 1024 * 1024;
-type Rates = Mutex<HashMap<i64, (u32, std::time::Instant)>>;
 
 pub fn router() -> Router<AppState> {
     Router::new().route("/unfurl", get(unfurl))
@@ -67,7 +66,7 @@ fn validate(url: &Url) -> Result<(), AppError> {
     }
     Ok(())
 }
-fn rate(rates: &Rates, member: i64) -> Result<(), AppError> {
+fn rate(rates: &Rates<i64>, member: i64) -> Result<(), AppError> {
     crate::rate_limit::reserve(rates, member, 30, Duration::from_secs(60))
 }
 async fn unfurl(
@@ -97,27 +96,22 @@ async fn unfurl(
     let result = tokio::time::timeout(Duration::from_secs(5), preview(&url))
         .await
         .ok()
-        .and_then(Result::ok);
+        .flatten();
     let data = result.as_ref().unwrap_or(&Value::Null).to_string();
     sqlx::query("INSERT INTO link_previews(url,data) VALUES($1,$2::text::jsonb) ON CONFLICT(url) DO UPDATE SET data=excluded.data,fetched_at=now()")
         .bind(key).bind(data).execute(&s.db).await?;
     result.map(Json).ok_or(AppError::NotFound)
 }
 /// No proxy, no automatic redirects, and no second DNS lookup inside reqwest.
-async fn fetch(mut url: Url, github: bool) -> Result<(Url, Vec<u8>), AppError> {
+async fn fetch(mut url: Url, github: bool) -> Option<(Url, Vec<u8>)> {
     for hop in 0..=3 {
-        validate(&url)?;
-        let host = url
-            .host_str()
-            .ok_or(AppError::NotFound)?
-            .trim_matches(['[', ']']);
-        let port = url.port_or_known_default().ok_or(AppError::NotFound)?;
-        let addresses: Vec<SocketAddr> = tokio::net::lookup_host((host, port))
-            .await
-            .map_err(|_| AppError::NotFound)?
-            .collect();
+        validate(&url).ok()?;
+        let host = url.host_str()?.trim_matches(['[', ']']);
+        let port = url.port_or_known_default()?;
+        let addresses: Vec<SocketAddr> =
+            tokio::net::lookup_host((host, port)).await.ok()?.collect();
         if addresses.is_empty() || addresses.iter().any(|a| !public_ip(a.ip())) {
-            return Err(AppError::NotFound);
+            return None;
         }
         let client = reqwest::Client::builder()
             .no_proxy()
@@ -125,7 +119,7 @@ async fn fetch(mut url: Url, github: bool) -> Result<(Url, Vec<u8>), AppError> {
             .timeout(Duration::from_secs(5))
             .resolve_to_addrs(host, &addresses)
             .build()
-            .map_err(|_| AppError::NotFound)?;
+            .ok()?;
         let mut request = client
             .get(url.clone())
             .header("User-Agent", "log-study")
@@ -145,21 +139,20 @@ async fn fetch(mut url: Url, github: bool) -> Result<(Url, Vec<u8>), AppError> {
         {
             request = request.bearer_auth(token);
         }
-        let mut response = request.send().await.map_err(|_| AppError::NotFound)?;
+        let mut response = request.send().await.ok()?;
         if response.status().is_redirection() {
             if hop == 3 {
-                return Err(AppError::NotFound);
+                return None;
             }
             let location = response
                 .headers()
                 .get("location")
-                .and_then(|h| h.to_str().ok())
-                .ok_or(AppError::NotFound)?;
-            url = url.join(location).map_err(|_| AppError::NotFound)?;
+                .and_then(|h| h.to_str().ok())?;
+            url = url.join(location).ok()?;
             continue;
         }
         if !response.status().is_success() {
-            return Err(AppError::NotFound);
+            return None;
         }
         let mime = response
             .headers()
@@ -175,24 +168,24 @@ async fn fetch(mut url: Url, github: bool) -> Result<(Url, Vec<u8>), AppError> {
         } else {
             !mime.eq_ignore_ascii_case("text/html")
         } {
-            return Err(AppError::NotFound);
+            return None;
         }
         if response
             .content_length()
             .is_some_and(|n| n > MAX_BODY as u64)
         {
-            return Err(AppError::NotFound);
+            return None;
         }
         let mut bytes = Vec::new();
-        while let Some(chunk) = response.chunk().await.map_err(|_| AppError::NotFound)? {
+        while let Some(chunk) = response.chunk().await.ok()? {
             if chunk.len() > MAX_BODY - bytes.len() {
-                return Err(AppError::NotFound);
+                return None;
             }
             bytes.extend_from_slice(&chunk);
         }
-        return Ok((url, bytes));
+        return Some((url, bytes));
     }
-    Err(AppError::NotFound)
+    None
 }
 fn entities(text: &str) -> String {
     let mut out = String::new();
@@ -455,11 +448,11 @@ fn api_url(g: &Github) -> Option<Url> {
     }
     Some(url)
 }
-async fn preview(url: &Url) -> Result<Value, AppError> {
+async fn preview(url: &Url) -> Option<Value> {
     if let Some(g) = classify(url) {
         let data = if let Some(api) = api_url(&g) {
             let (_, bytes) = fetch(api, true).await?;
-            serde_json::from_slice::<Value>(&bytes).map_err(|_| AppError::NotFound)?
+            serde_json::from_slice::<Value>(&bytes).ok()?
         } else {
             Value::Null
         };
@@ -497,14 +490,14 @@ async fn preview(url: &Url) -> Result<Value, AppError> {
             Value::Null
         };
         let github = json!({"type":g.kind,"owner":if g.owner.is_empty(){None}else{Some(&g.owner)},"repo":g.repo,"number":g.number,"title":title,"state":state,"stars":data["stargazers_count"],"forks":data["forks_count"],"language":data["language"],"description":data["description"],"path":g.path,"ref":g.reference,"sha":g.sha,"avatar":data["avatar_url"]});
-        return Ok(
+        return Some(
             json!({"url":url.as_str(),"kind":"github","site_name":"GitHub","title":title,"description":data["description"],"image":asset(url,data["avatar_url"].as_str().map(String::from).as_ref()),"icon":null,"github":github}),
         );
     }
     let (final_url, bytes) = fetch(url.clone(), false).await?;
     let mut result = parse_html(&final_url, &String::from_utf8_lossy(&bytes));
     result["url"] = json!(url.as_str());
-    Ok(result)
+    Some(result)
 }
 #[cfg(test)]
 mod tests {

@@ -26,18 +26,6 @@ pub fn router() -> Router<AppState> {
 
 pub const LEVELS: std::ops::RangeInclusive<i16> = 1..=30;
 
-pub const CATEGORIES: [&str; 9] = [
-    "algorithm",
-    "implementation",
-    "math",
-    "ai",
-    "web",
-    "systems",
-    "security",
-    "data",
-    "etc",
-];
-
 #[derive(Deserialize)]
 struct Filter {
     category: Option<String>,
@@ -65,7 +53,9 @@ struct Item {
 
 async fn list(State(s): State<AppState>, Query(f): Query<Filter>) -> ApiResult<Vec<Item>> {
     let rows = sqlx::query_as(concat!(
-        "SELECT (SELECT count(*) FROM comments cm WHERE cm.challenge_id = c.id AND cm.deleted_at IS NULL) AS comment_count, c.id, c.title, c.summary, c.category, ",
+        "SELECT ",
+        comment_count!("challenge_id", "c.id"),
+        ", c.id, c.title, c.summary, c.category, ",
         level!(),
         " AS difficulty, c.tags,
                 m.login_id AS author_login, m.display_name AS author,
@@ -142,7 +132,9 @@ struct Detail {
 
 async fn find(s: &AppState, id: i64) -> Result<Row, AppError> {
     sqlx::query_as(concat!(
-        "SELECT (SELECT count(*) FROM comments cm WHERE cm.challenge_id = c.id AND cm.deleted_at IS NULL) AS comment_count, c.id, c.title, c.summary, c.body, c.category, ",
+        "SELECT ",
+        comment_count!("challenge_id", "c.id"),
+        ", c.id, c.title, c.summary, c.body, c.category, ",
         level!(),
         " AS difficulty, c.difficulty AS setter_difficulty,
                 (SELECT count(*) ",
@@ -224,7 +216,7 @@ struct ChallengeIn {
 }
 
 fn validate(input: ChallengeIn) -> Result<ChallengeIn, AppError> {
-    if !CATEGORIES.contains(&input.category.as_str()) {
+    if super::category_name(&input.category).is_none() {
         return Err(bad("분야를 골라 주세요."));
     }
     if !LEVELS.contains(&input.difficulty) {
@@ -301,9 +293,7 @@ async fn update(
     Json(input): Json<ChallengeIn>,
 ) -> ApiResult<Id> {
     let current = find(&s, id).await?;
-    if !user.can_edit(current.author_id) {
-        return Err(AppError::Forbidden);
-    }
+    user.require_edit(current.author_id)?;
     let v = validate(input)?;
     sqlx::query(
         "UPDATE challenges SET title = $2, summary = $3, body = $4, category = $5, difficulty = $6,
@@ -324,9 +314,7 @@ async fn update(
 
 async fn remove(State(s): State<AppState>, Auth(user): Auth, Path(id): Path<i64>) -> ApiResult<Id> {
     let current = find(&s, id).await?;
-    if !user.can_edit(current.author_id) {
-        return Err(AppError::Forbidden);
-    }
+    user.require_edit(current.author_id)?;
     let mut tx = s.db.begin().await?;
     // FK 삽입과 삭제를 직렬화한 뒤 다른 회원의 로그를 검사한다.
     sqlx::query("SELECT id FROM challenges WHERE id = $1 FOR UPDATE")
