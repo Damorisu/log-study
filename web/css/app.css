@@ -142,7 +142,7 @@ button { font: inherit; color: inherit; }
 
 /* ── 히어로 ───────────────────────────────────── */
 .hero {
-  position: relative; isolation: isolate;
+  position: relative; z-index: 1; isolation: isolate;
   display: grid; align-content: center;
   min-height: min(calc(100svh - 64px), 860px);
   padding: 72px var(--gutter) 128px;

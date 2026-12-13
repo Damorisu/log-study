@@ -1,4 +1,8 @@
-.chrono-band { position: relative; isolation: isolate; }
+.chrono-band {
+  position: relative; isolation: isolate;
+  margin-top: calc(-1 * var(--hero-foot)); padding-top: var(--hero-foot);
+  background: linear-gradient(180deg, #ececec, #f3f3f3 55%, var(--paper));
+}
 .chrono-field { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }
 .chrono-band > .section { padding-bottom: clamp(72px, 9vw, 120px); }
 .chrono-awards { display: grid; gap: 56px; }

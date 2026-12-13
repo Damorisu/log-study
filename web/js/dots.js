@@ -1,6 +1,6 @@
 const PITCH = 8;
 const MAGNET = { radius: 220, strength: 0.24, smoothing: 0.08 };
-const RIBBON = ['#dadada', '#bcbcbc', '#9d9d9d', '#2433ff'];
+const RIBBON = ['#bdbdbd', '#9a9a9a', '#777777', '#2433ff'];
 const MIN_RIBBON = 170;
 
 const rand = (min, max) => min + Math.random() * (max - min);
@@ -36,11 +36,12 @@ export function mountDots(canvas, { reduced }) {
     const padding = parseFloat(getComputedStyle(host.querySelector('.section')).paddingTop) || 0;
     fadeHeight = Math.min(130, Math.max(56, padding * 0.9));
     grid = [];
-    for (let y = PITCH / 2; y < fadeHeight; y += PITCH)
-      for (let x = (y / PITCH) % 2 ? PITCH / 2 : 0; x < width + PITCH; x += PITCH) {
-        const depth = (y + Math.max(0, x - (width - foot))) / fadeHeight;
-        if (depth < 1) grid.push({ x, y, depth, phase: rand(0, Math.PI * 2), mx: 0, my: 0 });
-      }
+    for (let offset = PITCH / 2, row = 0; offset < fadeHeight; offset += PITCH, row++) {
+      const y = foot + offset;
+      const depth = offset / fadeHeight;
+      for (let x = row % 2 ? PITCH / 2 : 0; x < width - y; x += PITCH)
+        grid.push({ x, y, depth, phase: rand(0, Math.PI * 2), mx: 0, my: 0 });
+    }
     ribbon = Array.from({ length: RIBBON.length }, () => []);
     if (!measureRibbon(box)) return;
     const count = Math.round(Math.min(6500, Math.max(1800, (width * room) / 70)));
