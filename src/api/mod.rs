@@ -15,7 +15,7 @@ macro_rules! iso {
 macro_rules! log_items {
     ($rest:literal) => {
         concat!(
-            "SELECT l.id, l.challenge_id, c.title AS challenge_title, l.title, l.status,
+            "SELECT l.id, l.challenge_id, c.title AS challenge_title, l.title, l.status, l.author_id,
                     m.login_id AS author_login, m.display_name AS author, m.graduation_year, ",
             iso!("l.created_at"),
             " AS created_at, (SELECT count(*) FROM comments cm WHERE cm.log_id = l.id AND cm.deleted_at IS NULL) AS comment_count
@@ -25,6 +25,24 @@ macro_rules! log_items {
     };
 }
 
+macro_rules! counted_votes {
+    () => {
+        "FROM difficulty_votes v JOIN challenge_solvers s ON s.challenge_id = v.challenge_id AND s.member_id = v.member_id
+         WHERE v.challenge_id = c.id"
+    };
+}
+
+macro_rules! level {
+    () => {
+        concat!(
+            "COALESCE((SELECT round(avg(v.level))::smallint ",
+            counted_votes!(),
+            "), c.difficulty)"
+        )
+    };
+}
+
+mod access;
 mod account;
 mod awards;
 mod challenges;
@@ -71,11 +89,15 @@ pub struct LogItem {
     challenge_title: String,
     title: String,
     status: String,
+    #[serde(skip)]
+    author_id: i64,
     author_login: String,
     author: String,
     #[serde(rename = "standing", serialize_with = "crate::standing::serialize")]
     graduation_year: Option<i32>,
     created_at: String,
+    #[sqlx(default)]
+    locked: bool,
 }
 
 #[derive(Serialize)]

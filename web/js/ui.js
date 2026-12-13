@@ -37,6 +37,9 @@ export const statusTag = (status) =>
 
 export const CATEGORY = {
   algorithm: '알고리즘',
+  implementation: '구현',
+  math: '수학',
+  ai: 'AI',
   web: '웹',
   systems: '시스템',
   security: '보안',
@@ -45,10 +48,24 @@ export const CATEGORY = {
 };
 export const categoryName = (c) => CATEGORY[c] ?? c;
 
-/** 난이도: 24° 기울인 막대 다섯 칸 */
-export const difficulty = (n) => html`<span class="diff" role="img" aria-label="난이도 ${n} / 5">${
-  [1, 2, 3, 4, 5].map((i) => raw(`<i${i <= n ? ' class="on"' : ''}></i>`))
-}</span>`;
+export const TIERS = [
+  ['bronze', '브론즈'],
+  ['silver', '실버'],
+  ['gold', '골드'],
+  ['platinum', '플래티넘'],
+  ['diamond', '다이아몬드'],
+  ['ruby', '루비'],
+];
+export const STEPS = ['V', 'IV', 'III', 'II', 'I'];
+
+export const difficulty = (level) => {
+  const index = Math.min(Math.max(Math.round(level) || 1, 1), 30) - 1;
+  const [key, name] = TIERS[Math.floor(index / 5)];
+  const step = STEPS[index % 5], filled = (index % 5) + 1;
+  return html`<span class="diff tier-${key}" role="img" aria-label="난이도 ${name} ${step}">${
+    [1, 2, 3, 4, 5].map((i) => raw(`<i${i <= filled ? ' class="on"' : ''}></i>`))
+  }<b class="diff-name">${name} ${step}</b></span>`;
+};
 
 const dateFmt = new Intl.DateTimeFormat('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' });
 const shortFmt = new Intl.DateTimeFormat('ko-KR', { month: 'numeric', day: 'numeric' });

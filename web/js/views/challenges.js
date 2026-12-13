@@ -1,10 +1,10 @@
 // 챌린지: 누구나 내고, 누구나 도전을 신청한다.
 import { get, qs, send } from '../api.js';
-import { area, bindConfirm, bindForm, choices, field, formStatus, mdEditor } from '../form.js';
+import { area, bindConfirm, bindForm, choices, field, formStatus, mdEditor, pickedLevel, tierPicker } from '../form.js';
 import { md } from '../md.js';
 import { go, requireLogin } from '../nav.js';
 import { viewer } from '../session.js';
-import { CATEGORY, byline, categoryName, difficulty, html, raw, standing } from '../ui.js';
+import { CATEGORY, TIERS, byline, categoryName, difficulty, html, raw, standing } from '../ui.js';
 import { commentsSection, mountComments } from './comments.js';
 import { commentCount, lineage, pageHead, tally } from './common.js';
 
@@ -21,7 +21,7 @@ const list = {
   async load(_, query) {
     const filter = {
       category: query.get('category') || '',
-      difficulty: query.get('difficulty') || '',
+      tier: query.get('tier') || '',
       q: query.get('q') || '',
     };
     return { filter, items: await get(`/challenges${qs(filter)}`) };
@@ -29,7 +29,7 @@ const list = {
   render({ filter, items }) {
     const link = (patch) => `/challenges${qs({ ...filter, ...patch })}`;
     const current = (on) => raw(on ? ' aria-current="true"' : '');
-    const filtered = filter.category || filter.difficulty || filter.q;
+    const filtered = filter.category || filter.tier || filter.q;
     return html`<div class="page">
       ${pageHead('챌린지', html`<a class="btn" href="/challenges/new">챌린지 내기</a>`)}
       <div class="filters">
@@ -38,12 +38,12 @@ const list = {
           ${Object.entries(CATEGORY).map(([k, v]) => html`<a href="${link({ category: k })}"${current(filter.category === k)}>${v}</a>`)}
         </nav>
         <nav class="seg seg-diff" aria-label="난이도">
-          <a href="${link({ difficulty: '' })}"${current(!filter.difficulty)}>모든 난이도</a>
-          ${[1, 2, 3, 4, 5].map((d) => html`<a href="${link({ difficulty: d })}"${current(filter.difficulty === String(d))}>${difficulty(d)}</a>`)}
+          <a href="${link({ tier: '' })}"${current(!filter.tier)}>모든 난이도</a>
+          ${TIERS.map(([key, name], i) => html`<a href="${link({ tier: i + 1 })}"${current(filter.tier === String(i + 1))}><i class="tier-dot tier-${key}"></i>${name}</a>`)}
         </nav>
         <form class="search" role="search" action="/challenges">
           ${filter.category ? html`<input type="hidden" name="category" value="${filter.category}">` : ''}
-          ${filter.difficulty ? html`<input type="hidden" name="difficulty" value="${filter.difficulty}">` : ''}
+          ${filter.tier ? html`<input type="hidden" name="tier" value="${filter.tier}">` : ''}
           <label class="sr" for="challenge-q">챌린지 검색</label>
           <input id="challenge-q" name="q" type="search" value="${filter.q}" placeholder="제목이나 태그로 찾기" autocomplete="off">
           <button class="btn btn-small" type="submit">찾기</button>
@@ -67,6 +67,25 @@ function actions(c) {
     <button class="btn btn-ghost" type="button" data-leave>도전 그만두기</button>`;
 }
 
+const voteSection = (c) => {
+  if (c.can_vote) return html`<section aria-labelledby="vote-h">
+    <h2 id="vote-h">난이도 평가</h2>
+    <form class="form vote-form" method="post">
+      ${tierPicker({ legend: '내가 느낀 난이도', name: 'level', level: c.my_vote ?? c.difficulty })}
+      ${formStatus()}
+      <div class="form-actions">
+        <button class="btn btn-small" type="submit">${c.my_vote ? '평가 고치기' : '평가 남기기'}</button>
+        ${c.my_vote ? html`<button class="btn btn-ghost btn-small" type="button" data-unvote>평가 지우기</button>` : ''}
+      </div>
+    </form>
+  </section>`;
+  if (viewer() && !c.can_edit) return html`<section aria-labelledby="vote-h">
+    <h2 id="vote-h">난이도 평가</h2>
+    <p class="empty">해결 로그를 남기면 이 챌린지의 난이도를 평가할 수 있습니다.</p>
+  </section>`;
+  return '';
+};
+
 const detail = {
   section: 'challenges',
   title: (c) => c.title,
@@ -78,7 +97,7 @@ const detail = {
         <h1>${c.title}</h1>
         <p class="lead">${c.summary}</p>
         <div class="doc-meta">
-          ${difficulty(c.difficulty)}
+          <span class="diff-wrap">${difficulty(c.difficulty)}<span class="diff-note">${c.vote_count ? `해결한 ${c.vote_count}명 평가` : '출제자 기준'}</span></span>
           ${byline(c.author_login, c.author, c.author_standing)}
           ${c.can_edit ? html`<span class="doc-tools"><a href="/challenges/${c.id}/edit">고치기</a><button type="button" class="link-danger" data-delete>지우기</button></span>` : ''}
         </div>
@@ -95,6 +114,7 @@ const detail = {
           ? html`<ul class="people">${c.participants.map((p) => html`<li><a href="/members/${p.login_id}">${standing(p.standing)} ${p.display_name}</a></li>`)}</ul>`
           : html`<p class="empty">아직 없습니다.</p>`}
       </section>
+      ${voteSection(c)}
       <section aria-labelledby="lineage-h">
         <h2 id="lineage-h">풀이 로그</h2>
         ${lineage(c.logs)}
@@ -116,6 +136,18 @@ const detail = {
     };
     root.querySelector('[data-join]')?.addEventListener('click', act('POST'));
     root.querySelector('[data-leave]')?.addEventListener('click', act('DELETE'));
+    const vote = root.querySelector('.vote-form');
+    if (vote) {
+      bindForm(vote, async (d) => {
+        await send('PUT', `/challenges/${c.id}/difficulty`, { level: pickedLevel(d, 'level') });
+        go(`/challenges/${c.id}`, { replace: true, scroll: false });
+      });
+      vote.querySelector('[data-unvote]')?.addEventListener('click', async (e) => {
+        e.currentTarget.disabled = true;
+        await send('DELETE', `/challenges/${c.id}/difficulty`);
+        go(`/challenges/${c.id}`, { replace: true, scroll: false });
+      });
+    }
     bindConfirm(root.querySelector('[data-delete]'), '이 챌린지를 지울까요? 내 풀이 로그도 함께 지워집니다.', async () => {
       await send('DELETE', `/challenges/${c.id}`);
       go('/challenges', { replace: true });
@@ -128,7 +160,7 @@ const form = (c) => html`<form class="form" method="post">
   ${field({ label: '제목', name: 'title', value: c?.title ?? '', attrs: 'required maxlength="120"' })}
   ${field({ label: '한 줄 요약', name: 'summary', value: c?.summary ?? '', attrs: 'required maxlength="200"' })}
   ${choices({ legend: '분야', name: 'category', options: Object.entries(CATEGORY), selected: c?.category ?? 'algorithm' })}
-  ${choices({ legend: '난이도', name: 'difficulty', options: [1, 2, 3, 4, 5].map((d) => [d, difficulty(d)]), selected: c?.difficulty ?? 2 })}
+  ${tierPicker({ legend: '난이도', name: 'difficulty', level: c?.setter_difficulty ?? 8 })}
   ${area({ label: '태그', name: 'tags', value: c?.tags.join(', ') ?? '', rows: 1, hint: '쉼표로 나눠서 6개까지' })}
   ${mdEditor({ label: '문제 설명', name: 'body', value: c?.body ?? '## 문제\n\n\n## 입출력 예시\n\n```text\n\n```\n\n## 힌트\n\n- ' })}
   ${formStatus()}
@@ -139,7 +171,7 @@ const read = (d) => ({
   title: d.get('title'),
   summary: d.get('summary'),
   category: d.get('category'),
-  difficulty: Number(d.get('difficulty')),
+  difficulty: pickedLevel(d, 'difficulty'),
   tags: String(d.get('tags') ?? '').split(',').map((t) => t.trim()).filter(Boolean),
   body: d.get('body'),
 });

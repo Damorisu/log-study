@@ -103,6 +103,9 @@ fn site_url(raw: &str) -> Option<String> {
 fn category_name(category: &str) -> &str {
     match category {
         "algorithm" => "알고리즘",
+        "implementation" => "구현",
+        "math" => "수학",
+        "ai" => "AI",
         "web" => "웹",
         "systems" => "시스템",
         "security" => "보안",
@@ -113,8 +116,17 @@ fn category_name(category: &str) -> &str {
 }
 
 fn difficulty_bar(level: i16) -> String {
-    let on = level.clamp(0, 5) as usize;
-    format!("{}{} {level} / 5", "▰".repeat(on), "▱".repeat(5 - on))
+    const TIERS: [&str; 6] = ["브론즈", "실버", "골드", "플래티넘", "다이아몬드", "루비"];
+    const STEPS: [&str; 5] = ["V", "IV", "III", "II", "I"];
+    let index = (level.clamp(1, 30) - 1) as usize;
+    let on = index % 5 + 1;
+    format!(
+        "{}{} {} {}",
+        "▰".repeat(on),
+        "▱".repeat(5 - on),
+        TIERS[index / 5],
+        STEPS[index % 5]
+    )
 }
 
 fn payload(c: &NewChallenge, site: Option<&str>) -> Value {
@@ -203,7 +215,7 @@ mod tests {
         assert_eq!(embed["title"], "로그 속 침입자를 찾아라");
         assert_eq!(embed["author"]["name"], "민호 (@minho)");
         assert_eq!(embed["fields"][0]["value"], "알고리즘");
-        assert_eq!(embed["fields"][1]["value"], "▰▱▱▱▱ 1 / 5");
+        assert_eq!(embed["fields"][1]["value"], "▰▱▱▱▱ 브론즈 V");
         assert_eq!(embed["fields"][2]["value"], "`구현` `a'b`");
         let mut plain = challenge();
         plain.tags.clear();

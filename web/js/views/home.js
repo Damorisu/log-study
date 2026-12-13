@@ -1,10 +1,19 @@
-// 홈: 로고 히어로, 기수 연대기(미래로 뻗는 그래프), 최신 로그, 공지
+// 홈: 로고 히어로, 기수 연대기(미래로 뻗는 그래프), 최신 챌린지, 공지
 import { awardsPanel } from './awards.js';
 import { get } from '../api.js';
 import { mountField } from '../field.js';
 import { logoSVG, playIntro } from '../logo.js';
-import { glyph, html, prefersReducedMotion, raw } from '../ui.js';
-import { logRow, noticeItem } from './common.js';
+import { categoryName, difficulty, glyph, html, prefersReducedMotion, raw } from '../ui.js';
+import { commentCount, noticeItem } from './common.js';
+
+const challengeRow = (c) => html`<li><a class="log-row" href="/challenges/${c.id}">
+  <span class="status">${categoryName(c.category)}</span>
+  <span class="log-row-main">
+    <span class="log-row-head"><span class="log-row-title">${c.title}</span>${commentCount(c.comment_count)}</span>
+    <span class="log-row-challenge">${c.summary}</span>
+  </span>
+  ${difficulty(c.difficulty)}
+</a></li>`;
 
 // ── 기수 연대기 그래프 ─────────────────────────────
 // 지금(▲)에서 출발한 선이 받은·받을 기수를 지나 오른쪽 위로 뻗고, 그 너머는 점선으로 흐려진다.
@@ -41,8 +50,8 @@ function chronicle({ this_year: thisYear, cohorts }) {
       <svg class="chrono-lines" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">
         <defs>
           <linearGradient id="chrono-fade" gradientUnits="userSpaceOnUse" x1="${fadeFrom}" y1="0" x2="${W}" y2="0">
-            <stop offset="0" stop-color="#000" stop-opacity="0.7"/>
-            <stop offset="1" stop-color="#000" stop-opacity="0"/>
+            <stop offset="0" stop-color="#000" stop-opacity="0.85"/>
+            <stop offset="1" stop-color="#000" stop-opacity="0.3"/>
           </linearGradient>
         </defs>
         ${pts.map(([x, y], i) => raw(`<line class="chrono-tick${i < cohorts.length ? ' is-known' : ''}" x1="${x}" y1="${y + 16}" x2="${x}" y2="${H}"/>`))}
@@ -74,10 +83,10 @@ const home = {
   section: null,
   title: () => '.log',
   async load() {
-    const [chron, logs, notices, awards] = await Promise.all([get('/chronicle'), get('/logs?limit=8'), get('/notices'), get('/awards?limit=20').catch(() => null)]);
-    return { chron, logs, notices, awards };
+    const [chron, logs, challenges, notices, awards] = await Promise.all([get('/chronicle'), get('/logs?limit=8'), get('/challenges'), get('/notices'), get('/awards?limit=20').catch(() => null)]);
+    return { chron, logs, challenges, notices, awards };
   },
-  render: ({ chron, logs, notices, awards }) => html`
+  render: ({ chron, logs, challenges, notices, awards }) => html`
 <section class="hero">
   <canvas class="hero-field" aria-hidden="true"></canvas>
   <div class="hero-inner">
@@ -104,10 +113,10 @@ const home = {
 
 <section class="section split">
   <div>
-    <header class="section-head row"><h2>최신 풀이 로그</h2><a class="more" href="/logs">전체 보기</a></header>
-    ${logs.length
-      ? html`<ul class="log-list">${logs.slice(0, 6).map(logRow)}</ul>`
-      : html`<p class="empty">아직 로그가 없습니다. <a href="/challenges">챌린지를 골라 첫 기록을 남겨 보세요.</a></p>`}
+    <header class="section-head row"><h2>최신 챌린지</h2><a class="more" href="/challenges">전체 보기</a></header>
+    ${challenges.length
+      ? html`<ul class="log-list">${challenges.slice(0, 6).map(challengeRow)}</ul>`
+      : html`<p class="empty">아직 챌린지가 없습니다. <a href="/challenges/new">첫 챌린지를 내 보세요.</a></p>`}
   </div>
   <div>
     <header class="section-head row"><h2>공지</h2><a class="more" href="/notices">전체 보기</a></header>

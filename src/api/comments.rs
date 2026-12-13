@@ -58,6 +58,11 @@ async fn list(
     if !exists {
         return Err(AppError::NotFound);
     }
+    if let Some(log) = l
+        && !super::logs::readable(&s, viewer.as_ref(), log).await?
+    {
+        return Err(AppError::Forbidden);
+    }
     let mut rows: Vec<Comment> = sqlx::query_as(concat!(
         "SELECT cm.id, cm.parent_id, CASE WHEN cm.deleted_at IS NULL THEN m.login_id END AS author_login,
         CASE WHEN cm.deleted_at IS NULL THEN m.display_name END AS author, m.graduation_year,
@@ -90,6 +95,11 @@ async fn create(
 ) -> ApiResult<Id> {
     let (n, c, l) = target(&kind, id)?;
     let body = text(&input.body, "댓글", 1, 5000)?;
+    if let Some(log) = l
+        && !super::logs::readable(&s, Some(&user), log).await?
+    {
+        return Err(AppError::Forbidden);
+    }
     let mut tx = s.db.begin().await?;
     sqlx::query("SELECT pg_advisory_xact_lock(74201931)")
         .execute(&mut *tx)

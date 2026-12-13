@@ -42,16 +42,19 @@ function markNav(section) {
 }
 
 function renderAccount(me) {
-  const alerts = me?.pending_resets ?? 0;
-  const badge = alerts ? html`<span class="account-alert">${alerts}</span>` : '';
+  const resets = me?.pending_resets ?? 0;
+  const invites = me?.pending_invites ?? 0;
+  const alerts = resets + invites;
+  const count = (n) => (n ? html`<span class="account-alert">${n}</span>` : '');
   accountSlot.innerHTML = toString(me
     ? html`<button class="account-me" type="button" aria-expanded="false" aria-controls="account-menu" aria-label="${me.display_name} 계정 메뉴${alerts ? `, 확인할 요청 ${alerts}건` : ''}">
-        ${standing(me.standing)}<span class="account-name">${me.display_name}</span>${badge}<span class="account-caret" aria-hidden="true"></span>
+        ${standing(me.standing)}<span class="account-name">${me.display_name}</span>${count(alerts)}<span class="account-caret" aria-hidden="true"></span>
       </button>
       <div class="account-menu" id="account-menu" hidden>
         <a href="/members/${me.login_id}">내 프로필</a>
         <a href="/settings">프로필 고치기</a>
-        ${me.role === 'admin' ? html`<a href="/admin/password-resets">비밀번호 찾기 요청${badge}</a>` : ''}
+        ${invites ? html`<a href="/collaborations">함께 푼 기록 요청${count(invites)}</a>` : ''}
+        ${me.role === 'admin' ? html`<a href="/admin/password-resets">비밀번호 찾기 요청${count(resets)}</a>` : ''}
         <button type="button" data-logout>로그아웃</button>
       </div>`
     : html`<a class="account-login" href="/login">로그인</a>`);

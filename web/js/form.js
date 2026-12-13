@@ -1,6 +1,6 @@
 // 폼 조각과 제출 처리. 모든 쓰기 화면이 같이 쓴다.
 import { mountEditors, toolbar } from './editor.js';
-import { html, raw, toString } from './ui.js';
+import { STEPS, TIERS, difficulty, html, raw, toString } from './ui.js';
 
 export const formStatus = () => html`<p class="form-status" role="alert"></p>`;
 
@@ -25,6 +25,33 @@ export const choices = ({ legend, name, options, selected }) => html`<fieldset c
   </label>`)}</div>
 </fieldset>`;
 
+export const tierPicker = ({ legend, name, level }) => {
+  const index = Math.min(Math.max(level, 1), 30) - 1;
+  const tier = Math.floor(index / 5), step = index % 5;
+  return html`<fieldset class="choices tier-picker" data-tier-picker="${name}">
+  <legend>${legend}<span class="tier-picked" aria-live="polite">${difficulty(level)}</span></legend>
+  <div class="choice-row">${TIERS.map(([key, label], i) => html`<label class="choice">
+    <input type="radio" name="${name}-tier" value="${i + 1}"${raw(i === tier ? ' checked' : '')}>
+    <span><i class="tier-dot tier-${key}"></i>${label}</span>
+  </label>`)}</div>
+  <div class="choice-row tier-steps">${STEPS.map((label, i) => html`<label class="choice">
+    <input type="radio" name="${name}-step" value="${i + 1}"${raw(i === step ? ' checked' : '')} aria-label="${label}">
+    <span>${label}</span>
+  </label>`)}</div>
+</fieldset>`;
+};
+
+export const pickedLevel = (data, name) => (Number(data.get(`${name}-tier`)) - 1) * 5 + Number(data.get(`${name}-step`));
+
+function bindTierPickers(form) {
+  for (const set of form.querySelectorAll('[data-tier-picker]')) {
+    const shown = set.querySelector('.tier-picked');
+    set.addEventListener('change', () => {
+      shown.innerHTML = toString(difficulty(pickedLevel(new FormData(form), set.dataset.tierPicker)));
+    });
+  }
+}
+
 /** Markdown 편집기: 작성/미리보기 탭 */
 export const mdEditor = ({ label, name, value = '', rows = 18, compact = false }) => html`<div class="field md-editor${compact ? ' md-compact' : ''}" data-md-editor>
   <div class="md-head">
@@ -48,6 +75,7 @@ export const mdEditor = ({ label, name, value = '', rows = 18, compact = false }
  */
 export function bindForm(form, onSubmit) {
   mountEditors(form);
+  bindTierPickers(form);
   const status = form.querySelector('.form-status');
   const submit = form.querySelector('[type="submit"]');
   form.addEventListener('submit', async (e) => {

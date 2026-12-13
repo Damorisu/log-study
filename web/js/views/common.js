@@ -1,5 +1,6 @@
 // 여러 화면이 같이 쓰는 조각
 import { plain } from '../md.js';
+import { icon } from '../icons.js';
 import { STATUS, byline, glyph, html, raw, shortDate, statusTag, time } from '../ui.js';
 
 export const pageHead = (title, actions = '') => html`<header class="page-head">
@@ -12,10 +13,12 @@ export const commentCount = (n) => (n > 0
   ? html`<span class="comment-count" aria-label="댓글 ${n}개">${COMMENT_ICON}<span>${n}</span></span>`
   : '');
 
-export const logRow = (l) => html`<li><a class="log-row" href="/logs/${l.id}">
+export const lockMark = (l) => (l.locked ? html`<span class="lock-mark" title="해결하면 볼 수 있습니다">${icon('lock', 'lock-icon')}<span class="sr">잠긴 로그</span></span>` : '');
+
+export const logRow = (l) => html`<li><a class="log-row${l.locked ? ' is-locked' : ''}" href="/logs/${l.id}">
   ${statusTag(l.status)}
   <span class="log-row-main">
-    <span class="log-row-head"><span class="log-row-title">${l.title}</span>${commentCount(l.comment_count)}</span>
+    <span class="log-row-head">${lockMark(l)}<span class="log-row-title">${l.title}</span>${commentCount(l.comment_count)}</span>
     <span class="log-row-challenge">${l.challenge_title}</span>
   </span>
   ${byline(l.author_login, l.author, l.standing, { link: false })}
@@ -51,7 +54,7 @@ export function lineage(logs, currentId) {
         <li class="node node-${l.status}">
           <a href="/logs/${l.id}"${raw(l.id === currentId ? ' aria-current="page"' : '')}>
             ${glyph(l.status)}
-            <span class="node-title">${l.title}</span>
+            <span class="node-title">${lockMark(l)}${l.title}</span>
             <span class="node-meta">${l.author} <span class="sep"></span>${STATUS[l.status].label}</span>
           </a>
         </li>`)}

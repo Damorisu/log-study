@@ -3,12 +3,12 @@
 use axum::{
     Json, Router,
     extract::{Path, Query, State},
-    routing::{get, post},
+    routing::{get, post, put},
 };
 use serde::{Deserialize, Serialize};
 use sqlx::FromRow;
 
-use super::{Id, LogItem, text};
+use super::{Id, LogItem, access::Access, text};
 use crate::{
     AppState,
     auth::{Auth, Viewer},
@@ -21,14 +21,27 @@ pub fn router() -> Router<AppState> {
         .route("/challenges", get(list).post(create))
         .route("/challenges/{id}", get(detail).put(update).delete(remove))
         .route("/challenges/{id}/participants", post(join).delete(leave))
+        .route("/challenges/{id}/difficulty", put(vote).delete(unvote))
 }
 
-pub const CATEGORIES: [&str; 6] = ["algorithm", "web", "systems", "security", "data", "etc"];
+pub const LEVELS: std::ops::RangeInclusive<i16> = 1..=30;
+
+pub const CATEGORIES: [&str; 9] = [
+    "algorithm",
+    "implementation",
+    "math",
+    "ai",
+    "web",
+    "systems",
+    "security",
+    "data",
+    "etc",
+];
 
 #[derive(Deserialize)]
 struct Filter {
     category: Option<String>,
-    difficulty: Option<i16>,
+    tier: Option<i16>,
     q: Option<String>,
 }
 
@@ -52,7 +65,9 @@ struct Item {
 
 async fn list(State(s): State<AppState>, Query(f): Query<Filter>) -> ApiResult<Vec<Item>> {
     let rows = sqlx::query_as(concat!(
-        "SELECT (SELECT count(*) FROM comments cm WHERE cm.challenge_id = c.id AND cm.deleted_at IS NULL) AS comment_count, c.id, c.title, c.summary, c.category, c.difficulty, c.tags,
+        "SELECT (SELECT count(*) FROM comments cm WHERE cm.challenge_id = c.id AND cm.deleted_at IS NULL) AS comment_count, c.id, c.title, c.summary, c.category, ",
+        level!(),
+        " AS difficulty, c.tags,
                 m.login_id AS author_login, m.display_name AS author,
                 (SELECT count(*) FROM participations p WHERE p.challenge_id = c.id) AS participant_count,
                 count(l.id) FILTER (WHERE l.status = 'solved') AS solved_count,
@@ -64,14 +79,16 @@ async fn list(State(s): State<AppState>, Query(f): Query<Filter>) -> ApiResult<V
          JOIN members m ON m.id = c.author_id
          LEFT JOIN logs l ON l.challenge_id = c.id
          WHERE ($1::text IS NULL OR c.category = $1)
-           AND ($2::smallint IS NULL OR c.difficulty = $2)
+           AND ($2::smallint IS NULL OR (",
+        level!(),
+        " - 1) / 5 + 1 = $2)
            AND ($3::text IS NULL OR c.title ILIKE '%' || $3 || '%' OR c.summary ILIKE '%' || $3 || '%'
                 OR $3 = ANY(c.tags))
          GROUP BY c.id, m.id
          ORDER BY c.created_at DESC"
     ))
     .bind(f.category.filter(|c| !c.is_empty()))
-    .bind(f.difficulty)
+    .bind(f.tier)
     .bind(f.q.map(|q| q.trim().to_string()).filter(|q| !q.is_empty()))
     .fetch_all(&s.db)
     .await?;
@@ -87,6 +104,8 @@ struct Row {
     body: String,
     category: String,
     difficulty: i16,
+    setter_difficulty: i16,
+    vote_count: i64,
     tags: Vec<String>,
     #[serde(skip)]
     author_id: i64,
@@ -117,11 +136,18 @@ struct Detail {
     participants: Vec<Participant>,
     joined: bool,
     can_edit: bool,
+    can_vote: bool,
+    my_vote: Option<i16>,
 }
 
 async fn find(s: &AppState, id: i64) -> Result<Row, AppError> {
     sqlx::query_as(concat!(
-        "SELECT (SELECT count(*) FROM comments cm WHERE cm.challenge_id = c.id AND cm.deleted_at IS NULL) AS comment_count, c.id, c.title, c.summary, c.body, c.category, c.difficulty, c.tags,
+        "SELECT (SELECT count(*) FROM comments cm WHERE cm.challenge_id = c.id AND cm.deleted_at IS NULL) AS comment_count, c.id, c.title, c.summary, c.body, c.category, ",
+        level!(),
+        " AS difficulty, c.difficulty AS setter_difficulty,
+                (SELECT count(*) ",
+        counted_votes!(),
+        ") AS vote_count, c.tags,
                 c.author_id, m.login_id AS author_login, m.display_name AS author, m.graduation_year, ",
         iso!("c.created_at"),
         " AS created_at
@@ -139,12 +165,29 @@ async fn detail(
     Path(id): Path<i64>,
 ) -> ApiResult<Detail> {
     let challenge = find(&s, id).await?;
-    let logs = sqlx::query_as(log_items!(
+    let mut logs: Vec<LogItem> = sqlx::query_as(log_items!(
         "WHERE l.challenge_id = $1 ORDER BY l.created_at ASC"
     ))
     .bind(id)
     .fetch_all(&s.db)
     .await?;
+    let access = Access::load(&s.db, viewer.as_ref()).await?;
+    access.mark(&mut logs);
+    let can_vote = viewer
+        .as_ref()
+        .is_some_and(|v| v.id != challenge.author_id && access.solved(id));
+    let my_vote = match &viewer {
+        Some(v) => {
+            sqlx::query_scalar(
+                "SELECT level FROM difficulty_votes WHERE challenge_id = $1 AND member_id = $2",
+            )
+            .bind(id)
+            .bind(v.id)
+            .fetch_optional(&s.db)
+            .await?
+        }
+        None => None,
+    };
     let participants: Vec<Participant> = sqlx::query_as(
         "SELECT m.login_id, m.display_name, m.graduation_year
          FROM participations p JOIN members m ON m.id = p.member_id
@@ -165,6 +208,8 @@ async fn detail(
         participants,
         joined,
         can_edit,
+        can_vote,
+        my_vote,
     }))
 }
 
@@ -182,8 +227,8 @@ fn validate(input: ChallengeIn) -> Result<ChallengeIn, AppError> {
     if !CATEGORIES.contains(&input.category.as_str()) {
         return Err(bad("분야를 골라 주세요."));
     }
-    if !(1..=5).contains(&input.difficulty) {
-        return Err(bad("난이도는 1~5입니다."));
+    if !LEVELS.contains(&input.difficulty) {
+        return Err(bad("난이도를 골라 주세요."));
     }
     let mut tags: Vec<String> = Vec::new();
     for t in input.tags {
@@ -320,6 +365,50 @@ async fn join(State(s): State<AppState>, Auth(user): Auth, Path(id): Path<i64>) 
 
 async fn leave(State(s): State<AppState>, Auth(user): Auth, Path(id): Path<i64>) -> ApiResult<Id> {
     sqlx::query("DELETE FROM participations WHERE challenge_id = $1 AND member_id = $2")
+        .bind(id)
+        .bind(user.id)
+        .execute(&s.db)
+        .await?;
+    Ok(Json(Id { id }))
+}
+
+#[derive(Deserialize)]
+struct VoteIn {
+    level: i16,
+}
+
+async fn vote(
+    State(s): State<AppState>,
+    Auth(user): Auth,
+    Path(id): Path<i64>,
+    Json(input): Json<VoteIn>,
+) -> ApiResult<Id> {
+    let challenge = find(&s, id).await?;
+    if !LEVELS.contains(&input.level) {
+        return Err(bad("난이도를 골라 주세요."));
+    }
+    if challenge.author_id == user.id {
+        return Err(bad("낸 사람은 난이도를 고치기에서 정합니다."));
+    }
+    if !Access::load(&s.db, Some(&user)).await?.solved(id) {
+        return Err(bad(
+            "이 챌린지를 해결한 사람만 난이도를 평가할 수 있습니다.",
+        ));
+    }
+    sqlx::query(
+        "INSERT INTO difficulty_votes (challenge_id, member_id, level) VALUES ($1, $2, $3)
+         ON CONFLICT (challenge_id, member_id) DO UPDATE SET level = EXCLUDED.level, voted_at = now()",
+    )
+    .bind(id)
+    .bind(user.id)
+    .bind(input.level)
+    .execute(&s.db)
+    .await?;
+    Ok(Json(Id { id }))
+}
+
+async fn unvote(State(s): State<AppState>, Auth(user): Auth, Path(id): Path<i64>) -> ApiResult<Id> {
+    sqlx::query("DELETE FROM difficulty_votes WHERE challenge_id = $1 AND member_id = $2")
         .bind(id)
         .bind(user.id)
         .execute(&s.db)

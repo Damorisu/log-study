@@ -175,6 +175,8 @@ struct Me {
     #[sqlx(skip)]
     #[serde(skip_serializing_if = "Option::is_none")]
     pending_resets: Option<i64>,
+    #[sqlx(skip)]
+    pending_invites: i64,
 }
 
 macro_rules! me_columns {
@@ -198,6 +200,7 @@ async fn me(State(s): State<AppState>, Viewer(user): Viewer) -> ApiResult<Option
     if user.is_admin() {
         me.pending_resets = Some(super::recovery::pending_count(&s.db).await?);
     }
+    me.pending_invites = super::logs::pending_invites(&s.db, user.id).await?;
     Ok(Json(Some(me)))
 }
 

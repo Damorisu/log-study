@@ -57,7 +57,7 @@ Short placeholder paragraph for notice 3 showing general sample text below a lis
     '2026-11-20 18:00:00+09'
 );
 
--- 3. Challenges (6): one per category, difficulty 1..5 evenly, authors member1..member3
+-- 3. Challenges (6): one per category, difficulty bronze..diamond, authors member1..member3
 INSERT INTO challenges (author_id, title, summary, body, category, difficulty, tags, created_at, updated_at) VALUES
 (
     (SELECT id FROM members WHERE login_id = 'member1'),
@@ -79,7 +79,7 @@ output: result_1
 - Placeholder hint one for challenge 1.
 - Placeholder hint two for challenge 1.$md$,
     'algorithm',
-    1,
+    3,
     ARRAY['sample', 'basics'],
     '2026-03-15 19:00:00+09',
     '2026-03-15 19:00:00+09'
@@ -104,7 +104,7 @@ output: result_2
 - Placeholder hint one for challenge 2.
 - Placeholder hint two for challenge 2.$md$,
     'web',
-    2,
+    8,
     ARRAY['sample', 'demo', 'guide'],
     '2026-04-18 19:00:00+09',
     '2026-04-18 19:00:00+09'
@@ -129,7 +129,7 @@ output: result_3
 - Placeholder hint one for challenge 3.
 - Placeholder hint two for challenge 3.$md$,
     'systems',
-    3,
+    13,
     ARRAY['core', 'practice'],
     '2026-05-22 19:00:00+09',
     '2026-05-22 19:00:00+09'
@@ -154,7 +154,7 @@ output: result_4
 - Placeholder hint one for challenge 4.
 - Placeholder hint two for challenge 4.$md$,
     'security',
-    4,
+    18,
     ARRAY['core', 'review', 'notes'],
     '2026-06-25 19:00:00+09',
     '2026-06-25 19:00:00+09'
@@ -179,7 +179,7 @@ output: result_5
 - Placeholder hint one for challenge 5.
 - Placeholder hint two for challenge 5.$md$,
     'data',
-    5,
+    23,
     ARRAY['practice', 'study'],
     '2026-08-05 19:00:00+09',
     '2026-08-05 19:00:00+09'
@@ -204,7 +204,7 @@ output: result_6
 - Placeholder hint one for challenge 6.
 - Placeholder hint two for challenge 6.$md$,
     'etc',
-    3,
+    13,
     ARRAY['demo', 'topic', 'extra'],
     '2026-09-12 19:00:00+09',
     '2026-09-12 19:00:00+09'

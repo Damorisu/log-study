@@ -90,9 +90,11 @@ async fn profile(
     .await?
     .ok_or(AppError::NotFound)?;
     let challenges = sqlx::query_as(concat!(
-        "SELECT c.id, c.title, c.category, c.difficulty,
+        "SELECT c.id, c.title, c.category, ",
+        level!(),
+        " AS difficulty,
                 count(l.id) AS my_logs,
-                coalesce(bool_or(l.status = 'solved'), false) AS solved, ",
+                EXISTS (SELECT 1 FROM challenge_solvers s WHERE s.challenge_id = c.id AND s.member_id = $1) AS solved, ",
         iso!("p.joined_at"),
         " AS joined_at
          FROM participations p
@@ -106,22 +108,26 @@ async fn profile(
     .fetch_all(&s.db)
     .await?;
     let authored = sqlx::query_as(concat!(
-        "SELECT c.id, c.title, c.category, c.difficulty,
+        "SELECT c.id, c.title, c.category, ",
+        level!(),
+        " AS difficulty,
                 (SELECT count(*) FROM participations p WHERE p.challenge_id = c.id) AS participant_count,
-                (SELECT count(DISTINCT l.author_id) FROM logs l
-                 WHERE l.challenge_id = c.id AND l.status = 'solved') AS solved_count, ",
+                (SELECT count(*) FROM challenge_solvers s WHERE s.challenge_id = c.id) AS solved_count, ",
         iso!("c.created_at"),
         " AS created_at FROM challenges c WHERE c.author_id = $1 ORDER BY c.created_at DESC"
     ))
     .bind(member.id)
     .fetch_all(&s.db)
     .await?;
-    let logs = sqlx::query_as(log_items!(
+    let mut logs: Vec<LogItem> = sqlx::query_as(log_items!(
         "WHERE l.author_id = $1 ORDER BY l.created_at DESC LIMIT 100"
     ))
     .bind(member.id)
     .fetch_all(&s.db)
     .await?;
+    super::access::Access::load(&s.db, viewer.as_ref())
+        .await?
+        .mark(&mut logs);
     let awards = sqlx::query_as(
         "SELECT a.id, a.title, a.event, to_char(a.awarded_on, 'YYYY-MM-DD') AS awarded_on
          FROM awards a JOIN award_members am ON am.award_id = a.id

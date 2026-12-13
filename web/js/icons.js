@@ -1,6 +1,7 @@
 import { raw } from './ui.js';
 
 const PATHS = {
+  lock: 'M3.5 7.5h9v6.5h-9zM5.5 7.5V5.25a2.5 2.5 0 0 1 5 0V7.5M8 10v1.5',
   reply: 'M6.5 3.5 2.5 7.5l4 4M2.5 7.5h7a4 4 0 0 1 4 4v1',
   replyTo: 'M3.5 2.5v6h9M9.5 5.5l3 3-3 3',
   edit: 'M10.5 2.5l3 3-8 8h-3v-3zM8.5 4.5l3 3',
