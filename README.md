@@ -2,6 +2,7 @@
 
 <img src="docs/icon.svg" width="128" height="128" alt=".log 아이콘">
 
+--- 
 *Field notes from the engineers of tomorrow.*
 
 ![Rust 2024](https://img.shields.io/badge/Rust-2024-000000?logo=rust&logoColor=white)
