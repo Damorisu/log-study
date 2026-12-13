@@ -111,13 +111,40 @@ export function mountEditors(root) {
       mode = 'write',
       dismissed = null,
       dragDepth = 0;
+    const follow = () => {
+      if (mode !== 'split') return;
+      const room = ta.scrollHeight - ta.clientHeight;
+      preview.scrollTop = room > 0 ? (ta.scrollTop / room) * (preview.scrollHeight - preview.clientHeight) : 0;
+    };
+    const layout = () => {
+      if (mode !== 'split') return;
+      if (!matchMedia('(min-width: 1100px)').matches) {
+        editor.querySelector('[data-tab="write"]').click();
+        return;
+      }
+      const rect = editor.getBoundingClientRect();
+      const margin = parseFloat(getComputedStyle(editor).marginLeft) || 0;
+      editor.style.setProperty('--split-offset', `${(document.documentElement.clientWidth - rect.width) / 2 - rect.left + margin}px`);
+      follow();
+    };
+    let observer;
+    const watchLayout = () => {
+      if (observer) return;
+      observer = new ResizeObserver(() => {
+        if (!editor.isConnected) observer.disconnect();
+        else layout();
+      });
+      observer.observe(editor);
+      observer.observe(document.documentElement);
+    };
     const render = () => {
       preview.innerHTML =
         md(ta.value) || '<p class="empty">미리 볼 내용이 없습니다.</p>';
       hydrate(preview);
+      follow();
     };
     function resize() {
-      if (!editor.classList.contains('md-compact')) return;
+      if (ta.hidden || !editor.classList.contains('md-compact')) return;
       const line = parseFloat(getComputedStyle(ta).lineHeight) || 25.5;
       ta.style.height = 'auto';
       ta.style.height = `${Math.max(
@@ -580,6 +607,7 @@ export function mountEditors(root) {
     });
     ta.addEventListener('scroll', () => {
       if (!menu.hidden) position();
+      follow();
     });
     ta.addEventListener('blur', close);
     const tabs = editor.querySelector('.md-tabs');
@@ -604,18 +632,26 @@ export function mountEditors(root) {
     tabs.addEventListener('click', (e) => {
       const tab = e.target.closest('[data-tab]');
       if (!tab) return;
+      const writeHeight = !ta.hidden
+        ? ta.getBoundingClientRect().bottom - bar.getBoundingClientRect().top
+        : null;
       mode = tab.dataset.tab;
       close();
       for (const b of editor.querySelectorAll('[data-tab]'))
         b.setAttribute('aria-selected', String(b === tab));
       editor.classList.toggle('md-split', mode === 'split');
-      if (mode === 'preview' && !ta.hidden && editor.classList.contains('md-compact'))
-        preview.style.height = `${bar.offsetHeight + ta.offsetHeight}px`;
+      if (mode !== 'preview') preview.style.height = '';
+      else if (writeHeight !== null) preview.style.height = `${writeHeight}px`;
       ta.hidden = mode === 'preview';
       bar.hidden = mode === 'preview';
       preview.hidden = mode === 'write';
       if (mode !== 'write') render();
       resize();
+      layout();
+      if (mode === 'split') {
+        watchLayout();
+        editor.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      }
     });
     resize();
   }
