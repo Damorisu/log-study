@@ -4,7 +4,7 @@ import { area, bindConfirm, bindForm, choices, field, formStatus, mdEditor, pick
 import { md } from '../md.js';
 import { go, requireLogin } from '../nav.js';
 import { viewer } from '../session.js';
-import { CATEGORY, TIERS, byline, categoryName, difficulty, html, raw, standing, tierIcon } from '../ui.js';
+import { CATEGORY, TIERS, byline, categoryName, difficulty, html, raw, standing, tierEmblem } from '../ui.js';
 import { commentsSection, mountComments } from './comments.js';
 import { commentCount, lineage, pageHead, tally } from './common.js';
 
@@ -39,7 +39,7 @@ const list = {
         </nav>
         <nav class="seg seg-diff" aria-label="난이도">
           <a href="${link({ tier: '' })}"${current(!filter.tier)}>모든 난이도</a>
-          ${TIERS.map(([key, name], i) => html`<a href="${link({ tier: i + 1 })}"${current(filter.tier === String(i + 1))}>${tierIcon(key)}${name}</a>`)}
+          ${TIERS.map(([, name], i) => html`<a href="${link({ tier: i + 1 })}"${current(filter.tier === String(i + 1))}>${tierEmblem(i)}${name}</a>`)}
         </nav>
         <form class="search" role="search" action="/challenges">
           ${filter.category ? html`<input type="hidden" name="category" value="${filter.category}">` : ''}

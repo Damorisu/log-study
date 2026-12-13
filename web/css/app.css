@@ -366,20 +366,17 @@ a.byline:hover { text-decoration: underline; text-underline-offset: 3px; }
 .tier-mega { --tier: #1c7ed6; --tier-ink: #165fa6; }
 .tier-giga { --tier: #7048e8; --tier-ink: #5a34cf; }
 .tier-tera { --tier: #e03131; --tier-ink: #b02424; }
-.tier-icon { --line: var(--ink); flex: none; width: 20px; height: 20px; overflow: visible; }
-.tier-icon .tf { fill: var(--tier); stroke: var(--line); stroke-width: 1.4; stroke-linejoin: round; }
-.tier-icon .tp { fill: var(--paper); stroke: var(--line); stroke-width: 1.2; stroke-linejoin: round; }
-.tier-icon .ti { fill: var(--ink); }
-.tier-icon .tw { fill: var(--paper); }
-.tier-icon .td { fill: none; stroke: var(--tier-ink); stroke-width: 1.6; stroke-linecap: round; }
-.tier-icon .tk { fill: none; stroke: var(--line); stroke-width: 1.4; }
-.tier-icon .tl { fill: none; stroke: rgba(255, 255, 255, 0.6); stroke-width: 1.1; stroke-linecap: round; }
-.tier-icon .tdash { stroke-dasharray: 1.4 1; }
-.tier-icon .tg { fill: #ffd43b; stroke: var(--line); stroke-width: 0.5; }
-.tier-icon .tled { fill: #69db7c; stroke: var(--line); stroke-width: 0.5; }
-.diff .tier-icon { margin-right: 4px; }
-.tile:hover .tier-icon, .tile:focus-visible .tier-icon,
-.seg a[aria-current] .tier-icon, .seg a:focus-visible .tier-icon, .choice input:checked + span .tier-icon { --line: var(--paper); }
+.tier-emblem { flex: none; width: 34px; height: 28px; margin-block: -4px; overflow: visible; }
+.diff .tier-emblem { margin-right: 3px; }
+.e-base { fill: var(--tier); }
+.e-shade { fill: var(--tier-ink); opacity: 0.55; }
+.e-gloss { fill: #fff; opacity: 0.22; }
+.e-ring { fill: none; stroke: #fff; stroke-opacity: 0.5; stroke-width: 0.9; }
+.e-wing { fill: var(--tier-ink); }
+.e-crown { fill: #ffd43b; stroke: var(--tier-ink); stroke-width: 0.7; stroke-linejoin: round; }
+.e-star { fill: #ffd43b; }
+.e-halo { fill: var(--tier); opacity: 0.16; }
+.e-text { fill: #fff; font-family: var(--mono); font-weight: 500; text-anchor: middle; }
 .diff-wrap { display: inline-flex; align-items: center; gap: 10px; }
 .diff-note { font-size: 13px; color: var(--graphite); }
 .tier-picker legend { display: flex; align-items: center; gap: 12px; }

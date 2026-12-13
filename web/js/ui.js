@@ -49,34 +49,57 @@ export const CATEGORY = {
 export const categoryName = (c) => CATEGORY[c] ?? c;
 
 export const TIERS = [
-  ['bit', '비트'],
-  ['byte', '바이트'],
-  ['kilo', '킬로'],
-  ['mega', '메가'],
-  ['giga', '기가'],
-  ['tera', '테라'],
+  ['bit', '비트', 'b'],
+  ['byte', '바이트', 'B'],
+  ['kilo', '킬로', 'KB'],
+  ['mega', '메가', 'MB'],
+  ['giga', '기가', 'GB'],
+  ['tera', '테라', 'TB'],
 ];
 export const STEPS = ['V', 'IV', 'III', 'II', 'I'];
 
-const DEVICES = {
-  bit: '<rect class="tp" x="2.5" y="7" width="19" height="10" rx="5"/><circle class="tf" cx="16.5" cy="12" r="3.4"/><path class="td" d="M6.5 10v4"/>',
-  byte: '<rect class="tf" x="2.5" y="6" width="19" height="12" rx="1.5"/><path class="ti" d="M5 8.4h2.4v2.4H5zM12.6 8.4H15v2.4h-2.4zM8.8 12.4h2.4v2.4H8.8zM16.4 12.4h2.4v2.4h-2.4z"/><path class="tw" d="M8.8 8.4h2.4v2.4H8.8zM16.4 8.4h2.4v2.4h-2.4zM5 12.4h2.4v2.4H5zM12.6 12.4H15v2.4h-2.4z"/>',
-  kilo: '<path class="tf" d="M3 3h15l3 3v15H3z"/><path class="tp" d="M7 3h9v6H7zM6 13h12v8H6z"/><path class="tk" d="M13 4.6v2.8"/>',
-  mega: '<circle class="tf" cx="12" cy="12" r="9.6"/><circle class="tl" cx="12" cy="12" r="6.6"/><circle class="tp" cx="12" cy="12" r="2.6"/><path class="tl" d="M5.6 8.2a7.6 7.6 0 0 1 3.4-3.4"/>',
-  giga: '<path class="tf" d="M5 2.5h10.5L19 6v15.5H5z"/><path class="tg" d="M7.2 4.6h1.4v3.6H7.2zM9.7 4.6h1.4v3.6H9.7zM12.2 4.6h1.4v3.6h-1.4zM14.7 4.6h1.4v3.6h-1.4z"/><path class="tp" d="M7.2 11h9.6v7.6H7.2z"/>',
-  tera: [3, 9.2, 15.4]
-    .map((y) => `<rect class="tf" x="3" y="${y}" width="18" height="5.2" rx="1"/><circle class="tled" cx="6.4" cy="${y + 2.6}" r="1"/><path class="tl tdash" d="M10 ${y + 2.6}h7.6"/>`)
-    .join(''),
+const hexagon = (r) =>
+  [[0, -r], [0.866 * r, -r / 2], [0.866 * r, r / 2], [0, r], [-0.866 * r, r / 2], [-0.866 * r, -r / 2]].map(
+    ([x, y]) => `${+(18 + x).toFixed(2)} ${+(15 + y).toFixed(2)}`
+  );
+
+const wings = (count) => {
+  const left = Array.from({ length: count }, (_, k) => {
+    const y = 11 + k * 3.4, len = 7.5 - k * 1.6;
+    return `M9.6 ${y}L${+(9.6 - len).toFixed(2)} ${+(y - 2.2 + k * 0.6).toFixed(2)}L${+(11.2 - len).toFixed(2)} ${+(y + 1.4).toFixed(2)}Z`;
+  }).join('');
+  return `<path class="e-wing" d="${left}"/><path class="e-wing" d="${left}" transform="matrix(-1 0 0 1 36 0)"/>`;
 };
 
-export const tierIcon = (key) =>
-  raw(`<svg class="tier-icon tier-${key}" viewBox="0 0 24 24" aria-hidden="true">${DEVICES[key]}</svg>`);
+const emblem = (tier, unit) => {
+  const outer = hexagon(9.6), two = unit.length > 1;
+  return [
+    tier === 5 && '<circle class="e-halo" cx="18" cy="15" r="14"/>',
+    tier === 2 && '<path class="e-wing" d="M7.4 12.6h-2.6v4.8h2.6zM28.6 12.6h2.6v4.8h-2.6z"/>',
+    tier >= 3 && wings(tier - 2),
+    `<polygon class="e-base" points="${outer.join(' ')}"/>`,
+    `<polygon class="e-shade" points="18 15 ${outer.slice(1, 4).join(' ')}"/>`,
+    tier >= 2 && `<polygon class="e-gloss" points="18 15 ${outer[5]} ${outer[0]} ${outer[1]}"/>`,
+    tier >= 1 && `<polygon class="e-ring" points="${hexagon(7.4).join(' ')}"/>`,
+    tier >= 4 && '<path class="e-crown" d="M13.6 5.6 13 1.6l2.6 1.9L18 .4l2.4 3.1L23 1.6l-.6 4z"/>',
+    tier === 5 && '<path class="e-star" d="M31.6 3.4l.7 1.6 1.6.7-1.6.7-.7 1.6-.7-1.6-1.6-.7 1.6-.7zM4.2 22.6l.5 1.1 1.1.5-1.1.5-.5 1.1-.5-1.1-1.1-.5 1.1-.5z"/>',
+    `<text class="e-text" x="18" y="${two ? 17.7 : 18.4}" font-size="${two ? 7.6 : 9.6}">${unit}</text>`,
+  ]
+    .filter(Boolean)
+    .join('');
+};
+
+const EMBLEMS = TIERS.map(
+  ([key, , unit], tier) => `<svg class="tier-emblem tier-${key}" viewBox="0 0 36 30" aria-hidden="true">${emblem(tier, unit)}</svg>`
+);
+
+export const tierEmblem = (tier) => raw(EMBLEMS[tier]);
 
 export const difficulty = (level) => {
   const index = Math.min(Math.max(Math.round(level) || 1, 1), 30) - 1;
-  const [key, name] = TIERS[Math.floor(index / 5)];
+  const tier = Math.floor(index / 5), [key, name] = TIERS[tier];
   const step = STEPS[index % 5], filled = (index % 5) + 1;
-  return html`<span class="diff tier-${key}" role="img" aria-label="난이도 ${name} ${step}">${tierIcon(key)}${
+  return html`<span class="diff tier-${key}" role="img" aria-label="난이도 ${name} ${step}">${tierEmblem(tier)}${
     [1, 2, 3, 4, 5].map((i) => raw(`<i${i <= filled ? ' class="on"' : ''}></i>`))
   }<b class="diff-name">${name} ${step}</b></span>`;
 };
