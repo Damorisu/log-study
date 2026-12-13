@@ -360,13 +360,26 @@ a.byline:hover { text-decoration: underline; text-underline-offset: 3px; }
 .diff i { width: 6px; height: 13px; background: var(--rule); transform: skewX(-24deg); }
 .diff i.on { background: var(--tier, var(--ink)); }
 .diff-name { margin-left: 7px; font-size: 13px; font-weight: 700; color: var(--tier-ink, var(--ink)); white-space: nowrap; }
-.tier-bronze { --tier: #c46a26; --tier-ink: #93470f; }
-.tier-silver { --tier: #7d90a4; --tier-ink: #4f6175; }
-.tier-gold { --tier: #c08600; --tier-ink: #855d00; }
-.tier-platinum { --tier: #13a17c; --tier-ink: #0a6e54; }
-.tier-diamond { --tier: #2e9be9; --tier-ink: #0b5c9e; }
-.tier-ruby { --tier: #e8336a; --tier-ink: #ad1145; }
-.tier-dot { flex: none; width: 7px; height: 14px; background: var(--tier); transform: skewX(-24deg); }
+.tier-bit { --tier: #868e96; --tier-ink: #5c636a; }
+.tier-byte { --tier: #2f9e44; --tier-ink: #237a36; }
+.tier-kilo { --tier: #0c9aa6; --tier-ink: #0a6f78; }
+.tier-mega { --tier: #1c7ed6; --tier-ink: #165fa6; }
+.tier-giga { --tier: #7048e8; --tier-ink: #5a34cf; }
+.tier-tera { --tier: #e03131; --tier-ink: #b02424; }
+.tier-icon { --line: var(--ink); flex: none; width: 20px; height: 20px; overflow: visible; }
+.tier-icon .tf { fill: var(--tier); stroke: var(--line); stroke-width: 1.4; stroke-linejoin: round; }
+.tier-icon .tp { fill: var(--paper); stroke: var(--line); stroke-width: 1.2; stroke-linejoin: round; }
+.tier-icon .ti { fill: var(--ink); }
+.tier-icon .tw { fill: var(--paper); }
+.tier-icon .td { fill: none; stroke: var(--tier-ink); stroke-width: 1.6; stroke-linecap: round; }
+.tier-icon .tk { fill: none; stroke: var(--line); stroke-width: 1.4; }
+.tier-icon .tl { fill: none; stroke: rgba(255, 255, 255, 0.6); stroke-width: 1.1; stroke-linecap: round; }
+.tier-icon .tdash { stroke-dasharray: 1.4 1; }
+.tier-icon .tg { fill: #ffd43b; stroke: var(--line); stroke-width: 0.5; }
+.tier-icon .tled { fill: #69db7c; stroke: var(--line); stroke-width: 0.5; }
+.diff .tier-icon { margin-right: 4px; }
+.tile:hover .tier-icon, .tile:focus-visible .tier-icon,
+.seg a[aria-current] .tier-icon, .seg a:focus-visible .tier-icon, .choice input:checked + span .tier-icon { --line: var(--paper); }
 .diff-wrap { display: inline-flex; align-items: center; gap: 10px; }
 .diff-note { font-size: 13px; color: var(--graphite); }
 .tier-picker legend { display: flex; align-items: center; gap: 12px; }

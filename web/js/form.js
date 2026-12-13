@@ -1,6 +1,6 @@
 // 폼 조각과 제출 처리. 모든 쓰기 화면이 같이 쓴다.
 import { mountEditors, toolbar } from './editor.js';
-import { STEPS, TIERS, difficulty, html, raw, toString } from './ui.js';
+import { STEPS, TIERS, difficulty, html, raw, tierIcon, toString } from './ui.js';
 
 export const formStatus = () => html`<p class="form-status" role="alert"></p>`;
 
@@ -32,7 +32,7 @@ export const tierPicker = ({ legend, name, level }) => {
   <legend>${legend}<span class="tier-picked" aria-live="polite">${difficulty(level)}</span></legend>
   <div class="choice-row">${TIERS.map(([key, label], i) => html`<label class="choice">
     <input type="radio" name="${name}-tier" value="${i + 1}"${raw(i === tier ? ' checked' : '')}>
-    <span><i class="tier-dot tier-${key}"></i>${label}</span>
+    <span>${tierIcon(key)}${label}</span>
   </label>`)}</div>
   <div class="choice-row tier-steps">${STEPS.map((label, i) => html`<label class="choice">
     <input type="radio" name="${name}-step" value="${i + 1}"${raw(i === step ? ' checked' : '')} aria-label="${label}">

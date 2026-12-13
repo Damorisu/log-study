@@ -57,7 +57,7 @@ Short placeholder paragraph for notice 3 showing general sample text below a lis
     '2026-11-20 18:00:00+09'
 );
 
--- 3. Challenges (6): one per category, difficulty bronze..diamond, authors member1..member3
+-- 3. Challenges (6): one per category, difficulty bit..giga, authors member1..member3
 INSERT INTO challenges (author_id, title, summary, body, category, difficulty, tags, created_at, updated_at) VALUES
 (
     (SELECT id FROM members WHERE login_id = 'member1'),
