@@ -130,10 +130,12 @@ export function mountEditors(root) {
     let observer;
     const watchLayout = () => {
       if (observer) return;
-      observer = new ResizeObserver(() => {
-        if (!editor.isConnected) observer.disconnect();
-        else layout();
-      });
+      observer = new ResizeObserver(() =>
+        requestAnimationFrame(() => {
+          if (!editor.isConnected) observer.disconnect();
+          else layout();
+        })
+      );
       observer.observe(editor);
       observer.observe(document.documentElement);
     };
@@ -632,14 +634,14 @@ export function mountEditors(root) {
     tabs.addEventListener('click', (e) => {
       const tab = e.target.closest('[data-tab]');
       if (!tab) return;
-      const writeHeight = !ta.hidden
-        ? ta.getBoundingClientRect().bottom - bar.getBoundingClientRect().top
-        : null;
       mode = tab.dataset.tab;
       close();
       for (const b of editor.querySelectorAll('[data-tab]'))
         b.setAttribute('aria-selected', String(b === tab));
       editor.classList.toggle('md-split', mode === 'split');
+      const writeHeight = !ta.hidden
+        ? ta.getBoundingClientRect().bottom - bar.getBoundingClientRect().top
+        : null;
       if (mode !== 'preview') preview.style.height = '';
       else if (writeHeight !== null) preview.style.height = `${writeHeight}px`;
       ta.hidden = mode === 'preview';
