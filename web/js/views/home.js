@@ -1,6 +1,7 @@
 // 홈: 로고 히어로, 기수 연대기(미래로 뻗는 그래프), 최신 챌린지, 공지
 import { awardsPanel } from './awards.js';
 import { get } from '../api.js';
+import { mountDots } from '../dots.js';
 import { mountField } from '../field.js';
 import { logoSVG, playIntro } from '../logo.js';
 import { categoryName, difficulty, glyph, html, prefersReducedMotion, raw } from '../ui.js';
@@ -103,6 +104,8 @@ const home = {
   </div>` : ''}
 </section>
 
+<div class="chrono-band">
+<canvas class="chrono-field" aria-hidden="true"></canvas>
 <section class="section chrono-awards">
   <div class="chrono-col" aria-labelledby="chronicle-h">
     <header class="section-head"><h2 id="chronicle-h">기수 연대기</h2></header>
@@ -110,6 +113,7 @@ const home = {
   </div>
   <aside class="awards-col" aria-labelledby="awards-h">${awards === null ? html`<div class="awards-panel"><h2 id="awards-h">수상</h2><p class="awards-empty">수상 기록을 불러오지 못했습니다.</p></div>` : awardsPanel(awards)}</aside>
 </section>
+</div>
 
 <section class="section split">
   <div>
@@ -138,6 +142,9 @@ const home = {
       console.warn('배경 효과를 끕니다:', e);
       canvas.classList.add('no-gl');
     }
+
+    const stopDots = mountDots(root.querySelector('.chrono-field'), { reduced });
+    if (stopDots) cleanups.push(stopDots);
 
     const svg = root.querySelector('.hero-logo svg');
     const seen = sessionStorage.getItem('intro') === '1';

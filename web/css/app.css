@@ -15,6 +15,7 @@
   --font: 'IBM Plex Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
   --mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
 
+  --hero-foot: 72px;
   --wrap: 1160px;
   --gutter: clamp(20px, 5vw, 56px);
   --chamfer: 12px;
@@ -148,7 +149,7 @@ button { font: inherit; color: inherit; }
   background: var(--ink); color: var(--paper);
   overflow: hidden;
   /* 아래 오른쪽 모서리를 l의 발처럼 깎는다 */
-  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 72px), calc(100% - 72px) 100%, 0 100%);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--hero-foot)), calc(100% - var(--hero-foot)) 100%, 0 100%);
 }
 .hero-field { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; }
 .hero-field.no-gl { display: none; }
