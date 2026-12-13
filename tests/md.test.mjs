@@ -37,7 +37,7 @@ test('CSS lookahead and URL punctuation preserve output at scale', () => {
   );
 });
 
-test('editor code font preserves fence counting across blank lines and line endings', async (t) => {
+test('editor keeps one font wherever the caret is', async (t) => {
   const { mountEditors } = await import('../web/js/editor.js');
   const previous = Object.getOwnPropertyDescriptor(globalThis, 'document');
   t.after(() => previous ? Object.defineProperty(globalThis, 'document', previous) : delete globalThis.document);
@@ -45,12 +45,12 @@ test('editor code font preserves fence counting across blank lines and line endi
     createElement: () => ({ setAttribute() {}, addEventListener() {}, style: {} }),
   } });
   const handlers = new Map();
-  let code;
+  const toggled = [];
   const ta = {
     value: '', selectionStart: 0, selectionEnd: 0,
     setAttribute() {}, removeAttribute() {},
     addEventListener: (event, handler) => handlers.set(event, handler),
-    classList: { toggle(name, enabled) { assert.equal(name, 'md-code-input'); code = enabled; } },
+    classList: { toggle: (name) => toggled.push(name) },
   };
   const controls = { textarea: ta, '.md-toolbar': { addEventListener() {} }, '.md-tabs': { addEventListener() {} } };
   const editor = {
@@ -59,21 +59,13 @@ test('editor code font preserves fence counting across blank lines and line endi
     querySelector: selector => controls[selector],
   };
   mountEditors({ querySelectorAll: () => [editor] });
-  for (const [value, expected] of [
-    [' \n'.repeat(25000) + 'x', false],
-    ['\u2028'.repeat(50000) + 'x', false],
-    [' \r\n\t```js\r\ntext', true],
-    ['```js\n\ntext\n \t```\n', false],
-    ['prefix ```js\ntext', false],
-    ['\u2029\u00a0```\u2028text', true],
-  ]) {
+  for (const value of [' \r\n\t```js\r\ntext', '```js\n\ntext\n \t```\n', '\u2029\u00a0```\u2028text', '> quote\n```\ncode']) {
     ta.value = value;
     ta.selectionStart = ta.selectionEnd = value.length;
     handlers.get('input')();
-    assert.equal(code, expected);
-    handlers.get('keyup')();
-    assert.equal(code, expected);
   }
+  assert.equal(handlers.has('keyup'), false);
+  assert.deepEqual(toggled, []);
 });
 
 test('headings, paragraphs, lists, quotes, rules and inline syntax', () => {

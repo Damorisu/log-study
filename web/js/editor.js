@@ -116,13 +116,6 @@ export function mountEditors(root) {
         md(ta.value) || '<p class="empty">미리 볼 내용이 없습니다.</p>';
       hydrate(preview);
     };
-    function codeFont() {
-      const before = ta.value.slice(0, ta.selectionStart);
-      ta.classList.toggle(
-        'md-code-input',
-        (before.match(/^[^\S\r\n\u2028\u2029]*```/gm) || []).length % 2 === 1
-      );
-    }
     function resize() {
       if (!editor.classList.contains('md-compact')) return;
       const line = parseFloat(getComputedStyle(ta).lineHeight) || 25.5;
@@ -440,7 +433,6 @@ export function mountEditors(root) {
       changeRange = null;
       previous = next;
       dismissed = null;
-      codeFont();
       resize();
       showMenu();
       clearTimeout(timer);
@@ -582,10 +574,7 @@ export function mountEditors(root) {
         }
       }
     });
-    ta.addEventListener('keyup', codeFont);
-    ta.addEventListener('select', codeFont);
     ta.addEventListener('click', () => {
-      codeFont();
       dismissed = null;
       showMenu();
     });
@@ -628,7 +617,6 @@ export function mountEditors(root) {
       if (mode !== 'write') render();
       resize();
     });
-    codeFont();
     resize();
   }
 }
