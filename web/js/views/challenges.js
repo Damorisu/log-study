@@ -1,12 +1,12 @@
 // 챌린지: 누구나 내고, 누구나 도전을 신청한다.
 import { get, qs, send } from '../api.js';
-import { area, bindConfirm, bindForm, choices, field, formStatus, mdEditor, pickedLevel, tierPicker } from '../form.js';
+import { actionHandler, area, bindConfirm, bindForm, choices, field, formStatus, mdEditor, pickedLevel, tierPicker } from '../form.js';
 import { md } from '../md.js';
 import { go, requireLogin } from '../nav.js';
 import { viewer } from '../session.js';
 import { CATEGORY, TIERS, byline, categoryName, difficulty, html, raw, standing, tierEmblem } from '../ui.js';
 import { commentsSection, mountComments } from './comments.js';
-import { commentCount, lineage, pageHead, tally } from './common.js';
+import { docTools, commentCount, lineage, pageHead, tally } from './common.js';
 
 const tile = (c) => html`<li><a class="tile" href="/challenges/${c.id}">
   <span class="tile-top"><span class="tile-cat">${categoryName(c.category)}</span>${difficulty(c.difficulty)}</span>
@@ -99,7 +99,7 @@ const detail = {
         <div class="doc-meta">
           <span class="diff-wrap">${difficulty(c.difficulty)}<span class="diff-note">${c.vote_count ? `해결한 ${c.vote_count}명 평가` : '출제자 기준'}</span></span>
           ${byline(c.author_login, c.author, c.author_standing)}
-          ${c.can_edit ? html`<span class="doc-tools"><a href="/challenges/${c.id}/edit">고치기</a><button type="button" class="link-danger" data-delete>지우기</button></span>` : ''}
+          ${docTools({ editHref: `/challenges/${c.id}/edit`, canEdit: c.can_edit })}
         </div>
         ${c.tags.length ? html`<ul class="tags" aria-label="태그">${c.tags.map((t) => html`<li><a href="/challenges${qs({ q: t })}">${t}</a></li>`)}</ul>` : ''}
         <div class="challenge-actions">${actions(c)}${formStatus()}</div>
@@ -123,17 +123,10 @@ const detail = {
   </div>`,
   mount(root, c) {
     const status = root.querySelector('.challenge-actions .form-status');
-    const act = (method) => async (e) => {
-      const button = e.currentTarget;
-      button.disabled = true;
-      try {
-        await send(method, `/challenges/${c.id}/participants`);
-        go(`/challenges/${c.id}`, { replace: true, scroll: false });
-      } catch (err) {
-        status.textContent = err.message;
-        button.disabled = false;
-      }
-    };
+    const act = (method) => actionHandler(status, async () => {
+      await send(method, `/challenges/${c.id}/participants`);
+      go(`/challenges/${c.id}`, { replace: true, scroll: false });
+    });
     root.querySelector('[data-join]')?.addEventListener('click', act('POST'));
     root.querySelector('[data-leave]')?.addEventListener('click', act('DELETE'));
     const vote = root.querySelector('.vote-form');

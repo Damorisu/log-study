@@ -47,7 +47,7 @@ const LABELS = Object.assign(Object.create(null), {
   dockerfile: 'Dockerfile',
 });
 
-export function normalizeLang(lang) {
+function normalizeLang(lang) {
   if (typeof lang !== 'string') return '';
   return ALIASES[lang.trim().toLowerCase()] || '';
 }

@@ -130,7 +130,6 @@ button { font: inherit; color: inherit; }
   border: 0; cursor: pointer;
   background: var(--ink); color: var(--paper);
   font-size: 16px; font-weight: 500; text-decoration: none;
-  clip-path: polygon(var(--chamfer) 0, 100% 0, 100% calc(100% - var(--chamfer)), calc(100% - var(--chamfer)) 100%, 0 100%, 0 var(--chamfer));
 }
 .btn:hover { background: var(--cobalt); color: #fff; }
 .btn:focus-visible { outline: none; background: var(--cobalt); color: #fff; }
@@ -337,7 +336,6 @@ a.byline:hover { text-decoration: underline; text-underline-offset: 3px; }
   --chamfer: 7px;
   display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 16px;
   background: var(--mist); font-size: 15px; font-weight: 500; text-decoration: none;
-  clip-path: polygon(var(--chamfer) 0, 100% 0, 100% calc(100% - var(--chamfer)), calc(100% - var(--chamfer)) 100%, 0 100%, 0 var(--chamfer));
 }
 .seg a:hover { background: var(--rule); }
 .seg a[aria-current] { background: var(--ink); color: var(--paper); }
@@ -395,7 +393,6 @@ a.byline:hover { text-decoration: underline; text-underline-offset: 3px; }
   --chamfer: 20px;
   display: flex; flex-direction: column; gap: 10px; height: 100%; min-height: 236px; padding: 26px 26px 22px;
   background: var(--mist); text-decoration: none;
-  clip-path: polygon(var(--chamfer) 0, 100% 0, 100% calc(100% - var(--chamfer)), calc(100% - var(--chamfer)) 100%, 0 100%, 0 var(--chamfer));
 }
 .tile-top { display: flex; align-items: center; justify-content: space-between; font-size: 14px; font-weight: 500; }
 .tile-title { font-size: 22px; font-weight: 700; line-height: 1.35; letter-spacing: -0.02em; }
@@ -507,7 +504,6 @@ a.byline:hover { text-decoration: underline; text-underline-offset: 3px; }
   --chamfer: 7px;
   display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 16px;
   background: var(--mist); font-size: 15px; font-weight: 500;
-  clip-path: polygon(var(--chamfer) 0, 100% 0, 100% calc(100% - var(--chamfer)), calc(100% - var(--chamfer)) 100%, 0 100%, 0 var(--chamfer));
 }
 .choice input:checked + span { background: var(--ink); color: var(--paper); }
 .choice input:checked + span .glyph-solved { color: var(--cobalt-on-dark); }
@@ -610,7 +606,6 @@ a.byline:hover { text-decoration: underline; text-underline-offset: 3px; }
   --chamfer: 14px;
   width: min(400px, calc(100vw - 32px)); padding: 28px 28px 24px; border: 0;
   background: var(--paper); color: var(--ink);
-  clip-path: polygon(var(--chamfer) 0, 100% 0, 100% calc(100% - var(--chamfer)), calc(100% - var(--chamfer)) 100%, 0 100%, 0 var(--chamfer));
 }
 .confirm-dialog::backdrop { background: rgba(0, 0, 0, 0.55); }
 .confirm-message { font-size: 17px; font-weight: 500; }
@@ -647,4 +642,8 @@ a.byline:hover { text-decoration: underline; text-underline-offset: 3px; }
 .invite-row .form-status:empty { display: none; }
 @media (max-width: 560px) {
   .invite-row { grid-template-columns: minmax(0, 1fr); }
+}
+
+:where(.btn, .seg a, .tile, .choice > span, .confirm-dialog, .awards-panel, .profile-awards li, .comments-login, .md-command-menu) {
+  clip-path: polygon(var(--chamfer) 0, 100% 0, 100% calc(100% - var(--chamfer)), calc(100% - var(--chamfer)) 100%, 0 100%, 0 var(--chamfer));
 }

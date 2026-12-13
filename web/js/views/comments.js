@@ -202,6 +202,28 @@ export function mountComments(root) {
     }
   }
 
+  function mountCommentForm(container, { mode, label, name, value = '', rows, submit, onSubmit }) {
+    const cancel = mode !== 'new';
+    container.innerHTML = toString(html`<form class="comment-form comment-${mode}-form" method="post">
+      ${mdEditor({ label, name, value, compact: true, rows })}
+      ${formStatus()}
+      <div class="form-actions">
+        <button class="btn btn-small" type="submit">${submit}</button>${cancel ? html`
+        <button class="btn btn-small btn-ghost" type="button" data-inline-cancel>취소</button>` : ''}
+      </div>
+    </form>`);
+    const form = container.querySelector('form');
+    bindForm(form, async (d) => {
+      const body = String(d.get(name) ?? '');
+      if (!body.trim()) throw new Error('댓글을 입력하세요.');
+      await onSubmit(body);
+    });
+    form.querySelector('[data-inline-cancel]')?.addEventListener('click', () => {
+      closeInline({ restoreFocus: true });
+    });
+    return form;
+  }
+
   function openReply(id) {
     if (!viewer()) return;
     const parent = byId.get(id);
@@ -216,23 +238,12 @@ export function mountComments(root) {
     if (!slot) return;
     activeInline = { mode: 'reply', id };
     if (btn) btn.setAttribute('aria-expanded', 'true');
-    slot.innerHTML = toString(html`<form class="comment-form comment-reply-form" method="post">
-      ${mdEditor({ label: '답글', name: 'reply', compact: true, rows: 3 })}
-      ${formStatus()}
-      <div class="form-actions">
-        <button class="btn btn-small" type="submit">답글 남기기</button>
-        <button class="btn btn-small btn-ghost" type="button" data-inline-cancel>취소</button>
-      </div>
-    </form>`);
-    const form = slot.querySelector('form');
-    bindForm(form, async (d) => {
-      const body = String(d.get('reply') ?? '');
-      if (!body.trim()) throw new Error('댓글을 입력하세요.');
-      const { id: createdId } = await send('POST', endpoint, { body, parent_id: id });
-      await reload({ highlightId: createdId });
-    });
-    form.querySelector('[data-inline-cancel]')?.addEventListener('click', () => {
-      closeInline({ restoreFocus: true });
+    const form = mountCommentForm(slot, {
+      mode: 'reply', label: '답글', name: 'reply', rows: 3, submit: '답글 남기기',
+      onSubmit: async (body) => {
+        const { id: createdId } = await send('POST', endpoint, { body, parent_id: id });
+        await reload({ highlightId: createdId });
+      },
     });
     form.querySelector('textarea')?.focus();
   }
@@ -253,23 +264,12 @@ export function mountComments(root) {
     const actionsEl = article.querySelector('[data-comment-actions]');
     if (bodyEl) bodyEl.hidden = true;
     if (actionsEl) actionsEl.hidden = true;
-    slot.innerHTML = toString(html`<form class="comment-form comment-edit-form" method="post">
-      ${mdEditor({ label: '댓글 고치기', name: 'edit', value: comment.body, compact: true, rows: 4 })}
-      ${formStatus()}
-      <div class="form-actions">
-        <button class="btn btn-small" type="submit">저장</button>
-        <button class="btn btn-small btn-ghost" type="button" data-inline-cancel>취소</button>
-      </div>
-    </form>`);
-    const form = slot.querySelector('form');
-    bindForm(form, async (d) => {
-      const body = String(d.get('edit') ?? '');
-      if (!body.trim()) throw new Error('댓글을 입력하세요.');
-      await send('PATCH', `/comments/${id}`, { body });
-      await reload();
-    });
-    form.querySelector('[data-inline-cancel]')?.addEventListener('click', () => {
-      closeInline({ restoreFocus: true });
+    const form = mountCommentForm(slot, {
+      mode: 'edit', label: '댓글 고치기', name: 'edit', value: comment.body, rows: 4, submit: '저장',
+      onSubmit: async (body) => {
+        await send('PATCH', `/comments/${id}`, { body });
+        await reload();
+      },
     });
     const ta = form.querySelector('textarea');
     if (ta) {
@@ -284,20 +284,13 @@ export function mountComments(root) {
       composerEl.innerHTML = toString(html`<p class="comments-login"><a href="/login?next=${next}">댓글을 남기려면 로그인하세요</a></p>`);
       return;
     }
-    composerEl.innerHTML = toString(html`<form class="comment-form comment-new-form" method="post">
-      ${mdEditor({ label: '댓글', name: 'body', compact: true, rows: 4 })}
-      ${formStatus()}
-      <div class="form-actions">
-        <button class="btn btn-small" type="submit">댓글 남기기</button>
-      </div>
-    </form>`);
-    const form = composerEl.querySelector('form');
-    bindForm(form, async (d) => {
-      const body = String(d.get('body') ?? '');
-      if (!body.trim()) throw new Error('댓글을 입력하세요.');
-      const { id: createdId } = await send('POST', endpoint, { body });
-      renderComposer();
-      await reload({ highlightId: createdId });
+    mountCommentForm(composerEl, {
+      mode: 'new', label: '댓글', name: 'body', rows: 4, submit: '댓글 남기기',
+      onSubmit: async (body) => {
+        const { id: createdId } = await send('POST', endpoint, { body });
+        renderComposer();
+        await reload({ highlightId: createdId });
+      },
     });
   }
 

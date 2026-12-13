@@ -13,7 +13,7 @@ export const commentCount = (n) => (n > 0
   ? html`<span class="comment-count" aria-label="댓글 ${n}개">${COMMENT_ICON}<span>${n}</span></span>`
   : '');
 
-export const lockMark = (l) => (l.locked ? html`<span class="lock-mark" title="해결하면 볼 수 있습니다">${icon('lock', 'lock-icon')}<span class="sr">잠긴 로그</span></span>` : '');
+const lockMark = (l) => (l.locked ? html`<span class="lock-mark" title="해결하면 볼 수 있습니다">${icon('lock', 'lock-icon')}<span class="sr">잠긴 로그</span></span>` : '');
 
 export const logRow = (l) => html`<li><a class="log-row${l.locked ? ' is-locked' : ''}" href="/logs/${l.id}">
   ${statusTag(l.status)}
@@ -80,3 +80,7 @@ export const failure = {
     <p><a class="btn" href="/">처음으로</a></p>
   </div>`,
 };
+
+export const docTools = ({ editHref, canEdit, canDelete = canEdit, deleteId }) => canEdit || canDelete
+  ? html`<span class="doc-tools">${canEdit ? html`<a href="${editHref}">고치기</a>` : ''}${canDelete ? html`<button type="button" class="link-danger" data-delete${deleteId === undefined ? '' : html`="${deleteId}"`}>지우기</button>` : ''}</span>`
+  : '';

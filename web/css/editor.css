@@ -17,7 +17,7 @@
 .md-editor .md-tabs button:focus-visible { outline: 2px solid var(--cobalt); outline-offset: 2px; }
 .md-editor .md-tabs [data-tab='split'] { display: none; }
 .md-editor.md-dragging .md-body { outline: 3px dashed var(--cobalt); outline-offset: 4px; }
-.md-command-menu { position: absolute; width: min(340px,100%); max-height: 310px; overflow-y: auto; z-index: 20; padding: 6px; background: var(--ink); color: var(--paper); clip-path: polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px); }
+.md-command-menu { position: absolute; width: min(340px,100%); max-height: 310px; overflow-y: auto; z-index: 20; padding: 6px; background: var(--ink); color: var(--paper); --chamfer: 8px; }
 .md-command-menu [role='option'] { padding: 9px 12px; cursor: pointer; }
 .md-command-menu [role='option'][aria-selected='true'], .md-command-menu [role='option']:hover { background: var(--cobalt); }
 .md-command-menu strong, .md-command-menu small { display: block; font-family: inherit; }

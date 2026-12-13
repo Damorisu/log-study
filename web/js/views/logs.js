@@ -1,13 +1,13 @@
 // 풀이 로그: 시도·막힘·해결을 남긴다. 쓴 사람만 고친다.
 import { get, qs, send } from '../api.js';
-import { area, bindConfirm, bindForm, choices, field, formStatus, mdEditor } from '../form.js';
+import { actionHandler, area, bindConfirm, bindForm, choices, field, formStatus, mdEditor } from '../form.js';
 import { icon } from '../icons.js';
 import { md } from '../md.js';
 import { Redirect, go, requireLogin } from '../nav.js';
 import { loadSession, viewer } from '../session.js';
 import { STATUS, byline, glyph, html, raw, standing, statusTag, time } from '../ui.js';
 import { commentsSection, mountComments } from './comments.js';
-import { lineage, logRow, pageHead } from './common.js';
+import { docTools, lineage, logRow, pageHead } from './common.js';
 
 const lockedPanel = (l) => html`<div class="locked-panel">
   ${icon('lock', 'locked-icon')}
@@ -41,18 +41,11 @@ const inviteBanner = (l, me) => {
   </div>`;
 };
 
-const respond = (logId, method, status, after) => async (e) => {
-  const button = e.currentTarget;
-  button.disabled = true;
-  try {
-    await send(method, `/logs/${logId}/collaboration`);
-    await loadSession().catch(console.error);
-    after();
-  } catch (err) {
-    if (status) status.textContent = err.message;
-    button.disabled = false;
-  }
-};
+const respond = (logId, method, status, after) => actionHandler(status, async () => {
+  await send(method, `/logs/${logId}/collaboration`);
+  await loadSession().catch(console.error);
+  after();
+});
 
 const list = {
   section: 'logs',
@@ -91,7 +84,7 @@ const detail = {
             ${statusTag(l.status)}
             ${byline(l.author_login, l.author, l.standing)}
             ${time(l.created_at)}
-            ${l.can_edit || l.can_delete ? html`<span class="doc-tools">${l.can_edit ? html`<a href="/logs/${l.id}/edit">고치기</a>` : ''}${l.can_delete ? html`<button type="button" class="link-danger" data-delete>지우기</button>` : ''}</span>` : ''}
+            ${docTools({ editHref: `/logs/${l.id}/edit`, canEdit: l.can_edit, canDelete: l.can_delete })}
           </div>
           ${collaboratorList(l, me)}
           ${inviteBanner(l, me)}

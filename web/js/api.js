@@ -3,7 +3,7 @@ const cache = new Map();
 let generation = 0;
 const TTL = 30_000;
 
-export class ApiError extends Error {
+class ApiError extends Error {
   constructor(status, message) {
     super(message);
     this.status = status;

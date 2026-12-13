@@ -1,3 +1,5 @@
+import { startLoop } from './loop.js';
+
 const PITCH = 8;
 const MAGNET = { radius: 220, strength: 0.24, smoothing: 0.08 };
 const RIBBON = ['#bdbdbd', '#9a9a9a', '#777777', '#2433ff'];
@@ -141,38 +143,19 @@ export function mountDots(canvas, { reduced }) {
   host.addEventListener('pointerleave', onLeave);
   window.addEventListener('blur', onLeave);
 
-  let raf = 0, last = 0, visible = true;
-  const loop = (now) => {
-    raf = 0;
-    if (!visible || document.hidden) return;
-    if (last && now - last < 30) {
-      raf = requestAnimationFrame(loop);
-      return;
-    }
+  const stopLoop = startLoop(host, (now, last) => {
+    if (last && now - last < 30) return false;
     const delta = last ? Math.min(now - last, 50) : 33;
-    last = now;
     time += delta * 0.00022;
     ease = 1 - Math.pow(1 - MAGNET.smoothing, delta / 16.667);
     locate();
     draw();
-    raf = requestAnimationFrame(loop);
-  };
-  const start = () => { if (!raf) { last = 0; raf = requestAnimationFrame(loop); } };
-  const io = new IntersectionObserver(([entry]) => {
-    visible = entry.isIntersecting;
-    if (visible) start();
   });
-  io.observe(host);
-  const onVisibility = () => { if (!document.hidden) start(); };
-  document.addEventListener('visibilitychange', onVisibility);
-  start();
 
   return () => {
-    if (raf) cancelAnimationFrame(raf);
+    stopLoop();
     cancelAnimationFrame(resizeFrame);
-    io.disconnect();
     ro.disconnect();
-    document.removeEventListener('visibilitychange', onVisibility);
     host.removeEventListener('pointermove', onMove);
     host.removeEventListener('pointerleave', onLeave);
     window.removeEventListener('blur', onLeave);

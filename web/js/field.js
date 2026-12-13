@@ -1,3 +1,5 @@
+import { startLoop } from './loop.js';
+
 // 히어로 배경: 로고 o의 사선(/)을 격자로 깔고, 시간에 따라 흐르는 물결과
 // 포인터 근처에서 사선들이 포인터를 향해 돌아서는 장(field)을 WebGL2 한 장의 셰이더로 그린다.
 // 화면 밖이거나 탭이 숨으면 멈춘다. 동작 줄이기 설정이면 한 프레임만 그린다.
@@ -165,26 +167,25 @@ export function mountField(canvas, { reduced = false } = {}) {
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     };
 
+    const dispose = () => {
+      ro.disconnect();
+      host.removeEventListener('pointermove', onMove);
+      host.removeEventListener('pointerleave', onLeave);
+      gl.deleteBuffer(buf);
+      gl.deleteProgram(prog);
+      gl.getExtension('WEBGL_lose_context')?.loseContext();
+    };
+
     if (reduced) {
       redraw = () => draw(12);
       redraw();
-      return () => {
-        ro.disconnect();
-        host.removeEventListener('pointermove', onMove);
-        host.removeEventListener('pointerleave', onLeave);
-        gl.deleteBuffer(buf);
-        gl.deleteProgram(prog);
-        gl.getExtension('WEBGL_lose_context')?.loseContext();
-      };
+      return dispose;
     }
 
-    let raf = 0, visible = true, last = 0, slow = 0, frames = 0;
+    let slow = 0, frames = 0;
     const t0 = performance.now();
-    const loop = (now) => {
-      raf = 0;
-      if (!visible || document.hidden) return;
+    const stopLoop = startLoop(canvas, (now, last) => {
       const dt = last ? now - last : 16;
-      last = now;
       // 처음 90프레임 중 느린 프레임이 많으면 해상도를 한 단계 낮춘다.
       if (frames < 90) {
         frames++;
@@ -195,28 +196,11 @@ export function mountField(canvas, { reduced = false } = {}) {
         }
       }
       draw((now - t0) / 1000);
-      raf = requestAnimationFrame(loop);
-    };
-    const start = () => { if (!raf) { last = 0; raf = requestAnimationFrame(loop); } };
-    const io = new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting;
-      if (visible) start();
     });
-    io.observe(canvas);
-    const onVis = () => { if (!document.hidden) start(); };
-    document.addEventListener('visibilitychange', onVis);
-    start();
 
     return () => {
-      if (raf) cancelAnimationFrame(raf);
-      io.disconnect();
-      ro.disconnect();
-      document.removeEventListener('visibilitychange', onVis);
-      host.removeEventListener('pointermove', onMove);
-      host.removeEventListener('pointerleave', onLeave);
-      gl.deleteBuffer(buf);
-      gl.deleteProgram(prog);
-      gl.getExtension('WEBGL_lose_context')?.loseContext();
+      stopLoop();
+      dispose();
     };
   } catch (error) {
     gl.getExtension('WEBGL_lose_context')?.loseContext();

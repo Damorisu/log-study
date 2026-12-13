@@ -6,7 +6,7 @@ import { go, requireLogin } from '../nav.js';
 import { viewer } from '../session.js';
 import { glyph, html, raw, time } from '../ui.js';
 import { commentsSection, mountComments } from './comments.js';
-import { noticeItem, pageHead } from './common.js';
+import { docTools, noticeItem, pageHead } from './common.js';
 
 const isAdmin = () => viewer()?.role === 'admin';
 
@@ -32,7 +32,7 @@ const detail = {
         ${n.pinned ? html`<span class="pin">${glyph('doing')}<span>고정</span></span>` : ''}
         <a class="byline" href="/members/${n.author_login}">${n.author}</a>
         ${time(n.created_at)}
-        ${n.can_edit ? html`<span class="doc-tools"><a href="/notices/${n.id}/edit">고치기</a><button type="button" class="link-danger" data-delete>지우기</button></span>` : ''}
+        ${docTools({ editHref: `/notices/${n.id}/edit`, canEdit: n.can_edit })}
       </div>
       <div class="prose">${raw(md(n.body))}</div>
     </article>

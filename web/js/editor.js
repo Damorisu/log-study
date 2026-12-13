@@ -1,7 +1,9 @@
 import { md } from './md.js';
 import { hydrate } from './embeds.js';
 import { icon } from './icons.js';
-import { html } from './ui.js';
+import { html, prefersReducedMotion } from './ui.js';
+
+const isApple = () => /Mac|iPhone|iPad/.test(navigator.platform);
 
 const commands = [
   ['h1', '제목 1', '큰 제목', 'h1 heading', '# '],
@@ -60,7 +62,7 @@ const tools = [
   ['image', '이미지', ''],
 ];
 export function toolbar(compact) {
-  const mod = /Mac|iPhone|iPad/.test(navigator.platform) ? 'Cmd' : 'Ctrl';
+  const mod = isApple() ? 'Cmd' : 'Ctrl';
   return html`<div class="md-toolbar" role="toolbar" aria-label="Markdown 도구">
     ${tools
       .filter(
@@ -538,7 +540,7 @@ export function mountEditors(root) {
         }
         return;
       }
-      const mod = /Mac|iPhone|iPad/.test(navigator.platform)
+      const mod = isApple()
         ? e.metaKey
         : e.ctrlKey;
       const shortcut = {
@@ -652,7 +654,7 @@ export function mountEditors(root) {
       layout();
       if (mode === 'split') {
         watchLayout();
-        editor.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+        editor.scrollIntoView({ block: 'start', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
       }
     });
     resize();

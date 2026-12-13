@@ -362,7 +362,7 @@ cargo clippy --all-targets
 
 ```text
 src/
-  main.rs          서버 시작, 환경 변수, 마이그레이션·시드, 정적 파일·업로드·SPA 폴백
+  main.rs          서버 시작, 환경 변수, 마이그레이션·시드, 정적 파일·업로드·SPA 폴백, index.html의 모듈 미리 받기(modulepreload)
   auth.rs          세션 쿠키, CSRF 미들웨어, 로그인 실패 제한
   standing.rs      학년·기수 계산 (서울 시각 기준)
   discord.rs       새 챌린지 디스코드 웹훅 알림
@@ -377,7 +377,7 @@ docs/screenshots/  화면 스크린샷
 ### 새 기능 추가
 
 - **백엔드**: `src/api/<기능>.rs`를 만들고 `src/api/mod.rs`에 `mod <기능>;`과 `router()`의 `.merge(<기능>::router())` 한 줄을 더한다.
-- **프론트엔드**: `web/js/views/<기능>.js`에서 `routes`를 내보내고 `web/js/app.js`에 `import` 한 줄과 `ROUTES` 등록을 더한다.
+- **프론트엔드**: `web/js/views/<기능>.js`에서 `routes`를 내보내고 `web/js/app.js`에 `import` 한 줄과 `ROUTES` 등록을 더한다. `web/js/` 아래 새 모듈은 서버가 index.html에 modulepreload로 자동으로 넣으므로 따로 등록하지 않는다.
 
 ## 다음 할 일
 

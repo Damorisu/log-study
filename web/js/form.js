@@ -141,3 +141,14 @@ export function bindConfirm(button, message, action, okLabel = '지우기') {
     dialog.querySelector('[data-cancel]').focus();
   });
 }
+
+export const actionHandler = (status, action) => async (e) => {
+  const button = e.currentTarget;
+  button.disabled = true;
+  try {
+    await action();
+  } catch (err) {
+    if (status) status.textContent = err.message;
+    button.disabled = false;
+  }
+};

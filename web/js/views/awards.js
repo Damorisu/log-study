@@ -3,7 +3,7 @@ import { area, bindConfirm, bindForm, field, formStatus } from '../form.js';
 import { Redirect, go, requireLogin } from '../nav.js';
 import { viewer } from '../session.js';
 import { html, safeProfileURL, standing } from '../ui.js';
-import { pageHead } from './common.js';
+import { docTools, pageHead } from './common.js';
 
 const isAdmin = () => viewer()?.role === 'admin';
 const dotted = (day) => day.replaceAll('-', '.');
@@ -57,7 +57,7 @@ const list = {
                 ${a.team || a.members.length ? html`<p class="award-who">${a.team ? html`<span class="award-team">${a.team}</span>` : ''}${members(a.members)}</p>` : ''}
                 ${a.note ? html`<p class="award-note">${a.note}</p>` : ''}
               </div>
-              ${a.can_edit ? html`<span class="doc-tools"><a href="/awards/${a.id}/edit">고치기</a><button type="button" class="link-danger" data-delete="${a.id}">지우기</button></span>` : ''}
+              ${docTools({ editHref: `/awards/${a.id}/edit`, canEdit: a.can_edit, deleteId: a.id })}
             </li>`)}</ol>
           </section>`)
         : html`<p class="empty">아직 수상 기록이 없습니다.</p>`}
