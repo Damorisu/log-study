@@ -39,7 +39,7 @@ const list = {
         </nav>
         <nav class="seg seg-diff" aria-label="난이도">
           <a href="${link({ tier: '' })}"${current(!filter.tier)}>모든 난이도</a>
-          ${TIERS.map(([, name], i) => html`<a href="${link({ tier: i + 1 })}"${current(filter.tier === String(i + 1))}>${tierEmblem(i)}${name}</a>`)}
+          ${TIERS.map(([, name], i) => html`<a href="${link({ tier: i + 1 })}"${current(filter.tier === String(i + 1))}>${tierEmblem(i)}<span class="tier-name">${name}</span></a>`)}
         </nav>
         <form class="search" role="search" action="/challenges">
           ${filter.category ? html`<input type="hidden" name="category" value="${filter.category}">` : ''}

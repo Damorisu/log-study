@@ -49,12 +49,12 @@ export const CATEGORY = {
 export const categoryName = (c) => CATEGORY[c] ?? c;
 
 export const TIERS = [
-  ['bit', '비트', 'b'],
-  ['byte', '바이트', 'B'],
-  ['kilo', '킬로', 'KB'],
-  ['mega', '메가', 'MB'],
-  ['giga', '기가', 'GB'],
-  ['tera', '테라', 'TB'],
+  ['bit', 'Bit', 'b'],
+  ['byte', 'Byte', 'B'],
+  ['kilo', 'Kilo', 'KB'],
+  ['mega', 'Mega', 'MB'],
+  ['giga', 'Giga', 'GB'],
+  ['tera', 'Tera', 'TB'],
 ];
 export const STEPS = ['V', 'IV', 'III', 'II', 'I'];
 

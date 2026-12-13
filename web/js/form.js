@@ -30,9 +30,9 @@ export const tierPicker = ({ legend, name, level }) => {
   const tier = Math.floor(index / 5), step = index % 5;
   return html`<fieldset class="choices tier-picker" data-tier-picker="${name}">
   <legend>${legend}<span class="tier-picked" aria-live="polite">${difficulty(level)}</span></legend>
-  <div class="choice-row">${TIERS.map(([key, label], i) => html`<label class="choice">
+  <div class="choice-row">${TIERS.map(([, label], i) => html`<label class="choice">
     <input type="radio" name="${name}-tier" value="${i + 1}"${raw(i === tier ? ' checked' : '')}>
-    <span>${tierEmblem(i)}${label}</span>
+    <span>${tierEmblem(i)}<span class="tier-name">${label}</span></span>
   </label>`)}</div>
   <div class="choice-row tier-steps">${STEPS.map((label, i) => html`<label class="choice">
     <input type="radio" name="${name}-step" value="${i + 1}"${raw(i === step ? ' checked' : '')} aria-label="${label}">
