@@ -1,8 +1,41 @@
+<div align="center">
+
+<img src="docs/icon.svg" width="128" height="128" alt=".log 아이콘">
+
 # .log
 
-회원 누구나 챌린지를 내고 도전을 신청해 풀이 로그를 쌓아 가는 동아리 웹 포털.
+**회원 누구나 챌린지를 내고 도전을 신청해 풀이 로그를 쌓아 가는 동아리 웹 포털**
 
-> Field notes from the engineers of tomorrow.
+*Field notes from the engineers of tomorrow.*
+
+![Rust 2024](https://img.shields.io/badge/Rust-2024-000000?logo=rust&logoColor=white)
+![axum 0.8](https://img.shields.io/badge/axum-0.8-000000)
+![PostgreSQL 15+](https://img.shields.io/badge/PostgreSQL-15%2B-4169E1?logo=postgresql&logoColor=white)
+![JavaScript ES modules](https://img.shields.io/badge/JavaScript-ES%20modules-F7DF1E?logo=javascript&logoColor=black)
+![No build step](https://img.shields.io/badge/build-none-555555)
+![UI Korean](https://img.shields.io/badge/UI-Korean-2433FF)
+
+[스크린샷](#스크린샷) · [기능](#기능) · [기술 스택](#기술-스택) · [Markdown 문법](#markdown-문법) · [아키텍처](#아키텍처) · [개발 시작하기](#개발-시작하기)
+
+</div>
+
+챌린지를 내고, 도전하고, 시도한 것과 막힌 곳을 로그로 남기는 스터디 기록장이다. 서버는 Rust 하나, 화면은 빌드 없는 ES 모듈로 만들었다.
+
+- **챌린지 · 풀이 로그**: 회원 누구나 챌린지를 내고 도전하며, 진행 중·해결·막힘 로그로 풀이 과정을 쌓는다.
+- **30칸 난이도**: Bit부터 Tera까지 여섯 단계에 V~I을 두고, 해결한 회원의 체감 난이도로 다듬는다.
+- **Markdown 편집기**: 코드 블록·터미널·콜아웃·링크 카드를 쓰고, 나란히 보기로 결과를 바로 확인한다.
+- **기수 연대기 · 수상**: 기수별 로그·해결 수 그래프와 수상 기록을 홈 화면에 모은다.
+
+## 기술 스택
+
+| 영역 | 사용 기술 |
+|---|---|
+| 서버 | ![Rust](https://img.shields.io/badge/Rust-000000?logo=rust&logoColor=white) ![axum](https://img.shields.io/badge/axum-0.8-000000) ![Tokio](https://img.shields.io/badge/Tokio-1-000000?logo=tokio&logoColor=white) ![tower-http](https://img.shields.io/badge/tower--http-gzip%20%C2%B7%20br-555555) ![reqwest](https://img.shields.io/badge/reqwest-rustls-555555) |
+| 데이터베이스 | ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white) ![sqlx](https://img.shields.io/badge/sqlx-0.9-555555) ![pgcrypto](https://img.shields.io/badge/pgcrypto-bcrypt%20%C2%B7%20sha256-555555) |
+| 웹 | ![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?logo=javascript&logoColor=black) ![HTML](https://img.shields.io/badge/HTML-E34F26?logo=html5&logoColor=white) ![CSS](https://img.shields.io/badge/CSS-663399?logo=css&logoColor=white) ![WebGL2](https://img.shields.io/badge/WebGL2-990000?logo=webgl&logoColor=white) ![Canvas 2D](https://img.shields.io/badge/Canvas-2D-555555) |
+| 운영 | ![Caddy](https://img.shields.io/badge/Caddy-1F88C0?logo=caddy&logoColor=white) ![systemd](https://img.shields.io/badge/systemd-555555) ![Discord](https://img.shields.io/badge/Discord-webhook-5865F2?logo=discord&logoColor=white) |
+
+외부 라이브러리 없이 만들 수 있는 것은 직접 만든다. Markdown 렌더러, 문법 강조, 편집기, 화면 전환, 히어로 배경과 점 배경 모두 직접 구현했다.
 
 ## 스크린샷
 
@@ -371,6 +404,7 @@ migrations/        PostgreSQL 스키마 (0001_init.sql ~ 0007_challenge_solvers.
 seeds/             개발용 예시 데이터 (seed.sql)
 web/               빌드 없는 바닐라 ES 모듈 SPA (index.html, js/app.js, js/views/)
 tests/             프론트엔드 Markdown 테스트 (md.test.mjs)
+docs/icon.svg      README 아이콘
 docs/screenshots/  화면 스크린샷
 ```
 

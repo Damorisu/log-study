@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label=".log">
+  <path fill="#000" d="M0 0 H128 V100 L100 128 H0 Z"/>
+  <g fill="#fff" transform="translate(64 62) scale(1.42) translate(-48.2 -27.8)">
+    <path d="M21.8 30.6 L25.4 37 L18.2 37 Z"/>
+    <path d="M25.2 12 H34.9 V33.6 L38.3 37 H28.5 V15.3 Z"/>
+    <path d="M40.574 34.002 A9.5 9.5 0 0 1 54.002 20.574 Z"/>
+    <path d="M54.426 20.998 A9.5 9.5 0 0 1 40.998 34.426 Z"/>
+    <path fill-rule="evenodd" d="M69.8 18.38 V19.9 H71.7 V18.4 H78 V28.2 L73.6 32.6 L78.2 37.2 L71.8 43.6 H65.2 L58.9 37.3 H65 L68.4 40.7 L71.7 37.4 V33.9 H69.8 V36.02 A9 9 0 1 1 69.8 18.38 Z M65.3 24 H71.7 V31 H65.3 Z"/>
+  </g>
+  <path fill="#2433FF" d="M104 128 L128 104 V128 Z"/>
+</svg>
