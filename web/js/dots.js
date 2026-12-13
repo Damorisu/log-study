@@ -10,9 +10,7 @@ export function mountDots(canvas, { reduced }) {
   if (!ctx) return null;
   const host = canvas.parentElement;
   const rootStyle = getComputedStyle(document.documentElement);
-  const ink = rootStyle.getPropertyValue('--ink').trim();
-  const foot = parseFloat(rootStyle.getPropertyValue('--hero-foot'));
-  let width = 0, height = 0, fadeHeight = 0, grid = [], ribbon = [], floor = 0, room = 0, time = 0, ease = 0;
+  let ink = '', foot = 0, width = 0, height = 0, fadeHeight = 0, grid = [], ribbon = [], floor = 0, room = 0, time = 0, ease = 0;
   const pointer = { active: false, clientX: 0, clientY: 0, x: 0, y: 0 };
 
   const measureRibbon = (box) => {
@@ -26,6 +24,8 @@ export function mountDots(canvas, { reduced }) {
   };
 
   const build = () => {
+    ink = rootStyle.getPropertyValue('--ink').trim();
+    foot = parseFloat(rootStyle.getPropertyValue('--hero-foot'));
     const box = host.getBoundingClientRect();
     width = Math.round(box.width);
     height = Math.round(box.height);
